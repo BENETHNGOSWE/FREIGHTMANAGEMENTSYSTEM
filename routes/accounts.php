@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('accounts')
     ->name('accounts.')
-    ->middleware(['auth', 'web', 'module:accounts'])
+    ->middleware(['auth', 'web'])
     ->group(function () {
         Route::get('/', [AccountingDashboardController::class, 'index'])->name('dashboard');
 

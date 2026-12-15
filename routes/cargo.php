@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 | live in routes/web.php because they must work without a login.
 */
 
-Route::middleware(['auth', 'web', 'module:cargo'])->group(function () {
+Route::middleware(['auth', 'web'])->group(function () {
 
     // Cargo hub
     Route::get('cargo', [CargoOperationsController::class, 'index'])->name('cargo.index');
@@ -35,7 +35,7 @@ Route::middleware(['auth', 'web', 'module:cargo'])->group(function () {
     Route::get('pickup-note/{invoice}', [ReleaseControlController::class, 'pickupNote'])->name('cargo.pickup.note');
     Route::post('pickup-note/{note}/cancel', [ReleaseControlController::class, 'cancelNote'])->name('cargo.pickup.cancel');
 
-    // Storage and release control are separate modules a package may or may not include.
+    // Storage - own section, it has a lot inside.
     // NOTE: the path is warehouse/storage, not /storage: public/storage is the
     // upload symlink, so a bare /storage URL is swallowed by the web server.
     Route::get('warehouse/storage', [StorageController::class, 'index'])->name('storage.index');

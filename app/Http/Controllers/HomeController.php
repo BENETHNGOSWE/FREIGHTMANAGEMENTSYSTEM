@@ -41,12 +41,6 @@ class HomeController extends Controller
     }
 
     public function index() {
-        // The platform owner runs the subscriptions, not one client's cargo: show them
-        // the whole book rather than an empty freight dashboard.
-        if (app(\App\Services\Platform\ModuleAccess::class)->isOwner()) {
-            return $this->platformOverview();
-        }
-
          $clientid = auth()->user()->client_id;
         //  $role = auth()->user()->getRoleNames();
         //  dd($role);
@@ -59,75 +53,8 @@ class HomeController extends Controller
         $this->data['fullPaidInvoices'] = Invoice::where('client_id', $clientid)->where('status', 1)->count();
         $this->data['partialPaidInvoices'] = Invoice::where('client_id', $clientid)->where('status', 2)->count();
         $this->data['topCustomers'] = Customer::where('client_id', $clientid)->withCount('loadpackages')->orderByDesc('loadpackages_count')->take(5)->get();
-        // What this client actually bought: the dashboard follows the package, not a fixed template.
-        $access = app(\App\Services\Platform\ModuleAccess::class);
-        $client = auth()->user()->client ?? null;
-        $subs = app(\App\Services\Platform\SubscriptionService::class);
-        $this->data['subscriptionStatus'] = $subscriptionStatus = $subs->status($client);
-        $this->data['hasCargo'] = $access->allows('cargo');
-        $this->data['hasAccounts'] = $access->allows('accounts');
-        $this->data['hasSms'] = $access->allows('sms_bulk');
-        // the product badge only makes sense once a package is actually subscribed
-        $this->data['productLabel'] = ($client && $subscriptionStatus !== 'none')
-            ? (\App\Services\Platform\ProductCatalog::PRODUCTS[$client->account_type] ?? null)
-            : null;
-        $this->data['subscriptionDaysLeft'] = $subs->daysLeft($client);
-        $this->data['smsQuota'] = $client ? $subs->smsQuota($client) : 0;
-        $this->data['smsLeft'] = $client ? $subs->smsLeft($client) : 0;
-        // what the owner assigned, so "allowance" on screen is the package's, not a fixed column
-        $this->data['loadcreate'] = \App\Models\Loadpackage::where('client_id', $clientid)->count();
         $this->data['customersPerMonth'] = Loadpackage::where('client_id', $clientid)->selectRaw('EXTRACT(YEAR FROM created_at) as year, EXTRACT(MONTH FROM created_at) as month, COUNT(DISTINCT customer_id) as customer_count')->groupByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->orderByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->get();
         return view('dashboards.dynamic_dashboard',$this->data);
-    }
-
-    /** The owner's home: every client, where each subscription stands, what is running out. */
-    private function platformOverview()
-    {
-        $subscriptions = app(\App\Services\Platform\SubscriptionService::class);
-        $clients = \App\Models\Client::with(['clientTypeRelation', 'currentSubscription.kodapackages'])->get();
-
-        $rows = $clients->map(function ($client) use ($subscriptions) {
-            $subscription = $subscriptions->current($client->id);
-
-            return (object) [
-                'client' => $client,
-                'subscription' => $subscription,
-                'product' => $subscription->product ?? ($client->account_type ?: 'freight'),
-                'status' => $subscriptions->status($client),
-                'days_left' => $subscriptions->daysLeft($client),
-                'sms_left' => $subscriptions->smsLeft($client),
-                'sms_quota' => $subscriptions->smsQuota($client),
-                'expires' => optional($subscription)->expire_date,
-            ];
-        });
-
-        $count = fn ($status) => $rows->where('status', $status)->count();
-
-        return view('dashboards.platform_owner', [
-            'rows' => $rows,
-            'totals' => [
-                'clients' => $rows->count(),
-                'active' => $count('active'),
-                'grace' => $count('grace'),
-                'expired' => $count('expired'),
-                'locked' => $count('locked'),
-                'none' => $count('none'),
-                'sms' => $rows->whereIn('product', ['sms', 'both'])->count(),
-                'freight' => $rows->whereIn('product', ['freight', 'both'])->count(),
-            ],
-            'expiringSoon' => $rows->filter(fn ($row) => $row->days_left !== null && $row->days_left >= 0 && $row->days_left <= 30)->sortBy('days_left'),
-            'renewals' => $rows->filter(fn ($row) => in_array($row->status, ['expired', 'locked', 'grace'], true)),
-            // signed up but never bought: assign a package, then they need a token to get in
-            'noSubscription' => $rows->where('status', 'none'),
-            // summed in PHP on purpose: an aggregate over an empty list is the classic
-            // "column does not exist" 500 on PostgreSQL, and this dashboard must never fall over
-            'subscriptionValue' => round((float) $rows->pluck('subscription')->filter()
-                ->sum(fn ($subscription) => (float) ($subscription->amount ?? 0)), 2),
-            'recentInvoices' => \App\Models\SubscriptionInvoice::with('client')->latest('id')->take(6)->get(),
-            'products' => \App\Services\Platform\ProductCatalog::PRODUCTS,
-            'graceDays' => $subscriptions->graceDays(),
-            'enforceAll' => $subscriptions->enforceForEveryone(),
-        ]);
     }
 
     /**

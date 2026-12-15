@@ -51,9 +51,6 @@ class RouteServiceProvider extends ServiceProvider
 
             // Cargo operations, verification, release control, storage, merge payment.
             Route::middleware(['auth', 'web'])->group(base_path('routes/cargo.php'));
-
-            // Subscription lock screen + the platform owner desk.
-            Route::middleware(['auth', 'web'])->group(base_path('routes/platform.php'));
         });
     }
 }

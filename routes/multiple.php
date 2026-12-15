@@ -148,8 +148,6 @@ Route::prefix('/')
         Route::put('updateprofile', [App\Http\Controllers\Admin\StaffController::class, 'updateProfile'])->name('admin.updateprofile.staff');
 
         // Message Manage Here
-        // Messaging is part of the bulk SMS module: a KodaFreight package must not reach it by URL.
-        Route::middleware('module:sms_bulk')->group(function () {
         Route::get('/message', [App\Http\Controllers\Admin\MessageController::class, 'index'])->name('admin.message.index');
         Route::post('/messagecreate', [App\Http\Controllers\Admin\MessageController::class, 'sendMessage'])->name('admin.sendmessage');
         Route::get('/message-form', [App\Http\Controllers\Admin\MessageController::class, 'showSendMessageForm'])->name('admin.message');
@@ -162,8 +160,6 @@ Route::prefix('/')
         // MessageMultiple Here
         Route::post('/messagecreatemultipe', [App\Http\Controllers\Admin\MessageController::class, 'sendMessageToExistingCustomer'])->name('admin.sendmessage.multiple');
         Route::get('/message-form-multiple', [App\Http\Controllers\Admin\MessageController::class, 'showsendMessageToExistingCustomerform'])->name('admin.message.multiple');
-        Route::get('/sms-balance', [App\Http\Controllers\Admin\SmsBalanceController::class, 'index'])->name('admin.sms.balance');
-        });
 
 
 
