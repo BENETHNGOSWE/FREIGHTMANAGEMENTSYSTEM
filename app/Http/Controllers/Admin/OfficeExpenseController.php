@@ -79,6 +79,7 @@ class OfficeExpenseController extends Controller
 
     public function show(Request $request, OfficeExpense $officeexpense): View
     {
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         $this->authorize('view', $officeexpense);
         $this->data['officeexpense'] = $officeexpense;
         return view('dashboards.admin.officeexpenses.show', $this->data);
@@ -86,6 +87,7 @@ class OfficeExpenseController extends Controller
 
     public function edit(OfficeExpense $officeexpense)
     {
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         $this->authorize('update', $officeexpense);
         $rolesAllowedToUpdateInvoiceStatus = ['admin', 'chiefoperation'];
         $this->data['canUpdateExpensesStatus'] = auth()->user()->hasAnyRole($rolesAllowedToUpdateInvoiceStatus);
@@ -96,6 +98,7 @@ class OfficeExpenseController extends Controller
 
     public function update(Request $request, OfficeExpense $officeexpense)
     {
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         $this->authorize('update', $officeexpense);
         $rolesAllowedToUpdateInvoiceStatus = ['admin', 'chiefoperation'];
         $this->data['canUpdateExpensesStatus'] = auth()->user()->hasAnyRole($rolesAllowedToUpdateInvoiceStatus);
@@ -112,7 +115,7 @@ class OfficeExpenseController extends Controller
 
     public function delete(Request $request, $officeexpense)
     {
-        $officeexpense = OfficeExpense::where('id', $officeexpense)->where('client_id', $this->fms_id)->first();
+        $officeexpense = OfficeExpense::where('id', $officeexpense)->where('client_id', $this->fms_id)->firstOrFail();
         $this->authorize('delete', $officeexpense);
         $officeexpense->delete();
         return redirect()->route('admin.list.officeexpense')->with('success', 'Office Expense Deleted Successfuly ');
@@ -120,8 +123,8 @@ class OfficeExpenseController extends Controller
 
 
     public function pdfgenerate($id){
-        $expenseinvoice = OfficeExpense::where('id', $id)->first();
-    
+        $expenseinvoice = OfficeExpense::where('id', $id)->where('client_id', $this->fms_id)->firstOrFail();
+
     // Force fresh client data as well
         $client = $expenseinvoice->client()->first();
         $pdf = Pdf::loadView('dashboards.admin.officeexpenses.expenseinvoicepdf', ['expenseinvoice' => $expenseinvoice, 'client' => $client]);
@@ -130,7 +133,9 @@ class OfficeExpenseController extends Controller
 
 
     public function expenseReport(Request $request){
-        $query = OfficeExpense::query();
+        // tenant first: this report used to query the whole table, so a client saw
+        // every other business's expenses in it.
+        $query = OfficeExpense::query()->where('client_id', $this->fms_id);
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $startDate = Carbon::parse($request->start_date)->startOfDay();
@@ -143,12 +148,12 @@ class OfficeExpenseController extends Controller
             $query->where('office_expense_categories_id', $request->office_expense_categories_id);
         }
 
-        $officeExpenses = $query->get();
+        $officeExpenses = $query->with('categoryexpense')->orderByDesc('created_at')->get();
         $totalExpenses = $officeExpenses->sum(function ($item) {
             return (float) str_replace(',', '', $item->expenses_cost);
         });
 
-        $categories = officeExpenseCategory::pluck('name', 'id');
+        $categories = officeExpenseCategory::where('client_id', $this->fms_id)->pluck('name', 'id');
 
          return view('dashboards.admin.officeexpenses.report', compact('officeExpenses', 'totalExpenses', 'categories'));
     }
@@ -157,7 +162,7 @@ class OfficeExpenseController extends Controller
         $startDate = $request->input('start_date');
         $endDate = $request ->input('end_date');
         $categoryId = $request->input('office_expense_categories_id');
-        return Excel::download(new OfficeExpenseExport($startDate, $endDate, $categoryId), 'office-expenses-report.xlsx');
+        return Excel::download(new OfficeExpenseExport($startDate, $endDate, $categoryId, $this->fms_id), 'office-expenses-report.xlsx');
     }
 
 
@@ -178,6 +183,7 @@ public function printExpenseInvoice($expenseinvoice_ids)
         foreach ($expenseInvoiceIds as $id) {
             $expenseInvoice = OfficeExpense::with(['client', 'categoryexpense'])
                 ->where('id', $id)
+                ->where('client_id', $this->fms_id)
                 ->first();
             
             if (!$expenseInvoice) {
@@ -204,6 +210,10 @@ public function printExpenseInvoice($expenseinvoice_ids)
             $totalAmount += $expenseInvoice->expenses_cost;
         }
         
+        if (! $firstExpenseInvoice) {
+            abort(404, 'Expense not found for this account.');
+        }
+
         $client = $firstExpenseInvoice->client;
         
         // Generate merged PDF
@@ -221,7 +231,8 @@ public function printExpenseInvoice($expenseinvoice_ids)
         // SINGLE EXPENSE - Your existing code
         $expenseinvoice = OfficeExpense::with(['client', 'categoryexpense'])
             ->where('id', $expenseinvoice_ids)
-            ->first();
+            ->where('client_id', $this->fms_id)
+            ->firstOrFail();
         
         $client = $expenseinvoice->client;
         

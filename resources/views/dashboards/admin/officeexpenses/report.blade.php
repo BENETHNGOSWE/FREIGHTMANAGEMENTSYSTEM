@@ -81,7 +81,7 @@
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $expense->expenses_description }}</td>
                                         <td>{{ number_format((float) $expense->expenses_cost, 2) }}</td>
-                                        <td>{{ $expense->category->name ?? '-' }}</td>
+                                        <td>{{ $expense->categoryexpense->name ?? '-' }}</td>
                                         <td>
                                             @if($expense->status == 0)
                                                 Pending

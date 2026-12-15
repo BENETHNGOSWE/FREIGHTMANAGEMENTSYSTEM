@@ -17,12 +17,14 @@ class OfficeExpenseExport implements FromCollection, WithHeadings, WithCustomSta
     protected $startDate;
     protected $endDate;
     protected $categoryId;
+    protected $clientId;
 
-    public function __construct($startDate = null, $endDate = null, $categoryId = null)
+    public function __construct($startDate = null, $endDate = null, $categoryId = null, $clientId = null)
     {
         $this->startDate = $startDate;
         $this->endDate = $endDate;
         $this->categoryId = $categoryId;
+        $this->clientId = $clientId;
     }
 
     public function startCell(): string
@@ -39,7 +41,8 @@ class OfficeExpenseExport implements FromCollection, WithHeadings, WithCustomSta
             'office_expenses.status',
             'office_expenses.created_at'
         )
-        ->leftJoin('office_expense_categories', 'office_expenses.office_expense_categories_id', '=', 'office_expense_categories.id');
+        ->leftJoin('office_expense_categories', 'office_expenses.office_expense_categories_id', '=', 'office_expense_categories.id')
+        ->where('office_expenses.client_id', $this->clientId);
 
         if ($this->startDate) {
             $query->whereDate('office_expenses.created_at', '>=', $this->startDate);

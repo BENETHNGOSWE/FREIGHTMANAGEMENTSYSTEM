@@ -69,6 +69,7 @@ class OfficeExpenseCategoryController extends Controller
 
     public function show(Request $request, officeExpenseCategory $officeexpense): View
     {
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         // $this->authorize('view', $officeexpense);
         $this->data['officeexpense'] = $officeexpense;
         return view('dashboards.admin.expensescategory.show', $this->data);
@@ -77,6 +78,7 @@ class OfficeExpenseCategoryController extends Controller
     public function edit(officeExpenseCategory $officeexpense)
     {
         // $this->authorize('update', $officeexpense);
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         $this->data['officeexpense'] = $officeexpense;
         return view('dashboards.admin.expensescategory.edit', $this->data);
     }
@@ -84,6 +86,7 @@ class OfficeExpenseCategoryController extends Controller
     public function update(Request $request, officeExpenseCategory $officeexpense)
     {
         // $this->authorize('update', $officeexpense);
+        abort_unless((int) $officeexpense->client_id === (int) $this->fms_id, 404);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
         ]);
@@ -96,7 +99,7 @@ class OfficeExpenseCategoryController extends Controller
     {
         $officeexpense = officeExpenseCategory::where('id', $officeexpense)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         // $this->authorize('delete', $officeexpense);
         $officeexpense->delete();
         return redirect()->route('admin.list.categoryexpense')->with('success', 'Expense Category Successfuly deleted');
