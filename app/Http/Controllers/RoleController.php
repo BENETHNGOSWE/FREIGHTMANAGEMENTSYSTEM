@@ -77,7 +77,7 @@ class RoleController extends Controller
         $roles = Role::where('client_id', $clientID)->orWhereNull('client_id')->get();
 
         $this->data['roles'] = $roles;
-        $this->data['editableIds'] = $roles->filter(function ($role) {
+        $this->data['editableIds'] = $roles->filter(function ($role) use ($clientID) {
             if (strtolower($role->name) === 'owner') {
                 return false;
             }
