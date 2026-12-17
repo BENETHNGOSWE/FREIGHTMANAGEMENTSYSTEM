@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 class PermissionsSeeder extends Seeder
@@ -195,6 +195,26 @@ class PermissionsSeeder extends Seeder
 
         $super_admin = Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web'], ['is_super_admin' => true]);
         $super_admin->syncPermissions(Permission::all());
+
+        // The sidebar and the policies ask for "list <model>" (Staffs, Customers, Loads,
+        // Invoices, Expenses...), while the roles above were written with "view <model>".
+        // The result was a manager who could view staff but never saw the Staffs menu, and
+        // an HR user who could add a staff member but not list them. A role that may view a
+        // module may list it too.
+        foreach (Role::with('permissions')->get() as $role) {
+            $missing = $role->permissions
+                ->filter(fn ($permission) => str_starts_with($permission->name, 'view '))
+                ->map(fn ($permission) => 'list ' . substr($permission->name, 5))
+                ->filter(fn ($name) => Permission::where('name', $name)->exists())
+                ->reject(fn ($name) => $role->permissions->contains('name', $name))
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($missing) {
+                $role->givePermissionTo($missing);
+            }
+        }
 
         $user = \App\Models\User::whereEmail('owner@fms.com')->first();
 

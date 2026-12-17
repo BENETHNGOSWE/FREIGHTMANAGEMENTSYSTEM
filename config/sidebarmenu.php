@@ -259,6 +259,9 @@ return [
         'title' => 'Cargo Operations',
         'icon' => 'fas fa-boxes',
         'permission' => null,
+        // the same roles the cargo screens accept (CargoController::allow()) — without
+        // this the menu showed up for everyone and 403'd for half of them
+        'roles' => ['owner', 'admin', 'chiefoperation', 'manager', 'Cashier', 'godownmanager'],
         'children' => [
             ['title' => 'Cargo List', 'route' => 'cargo.index', 'permission' => null],
             ['title' => 'Warehouse Verification', 'route' => 'cargo.verification', 'permission' => null],
@@ -272,6 +275,7 @@ return [
         'title' => 'Storage',
         'icon' => 'fas fa-warehouse',
         'permission' => null,
+        'roles' => ['owner', 'admin', 'chiefoperation', 'manager', 'Cashier', 'godownmanager'],
         'children' => [
             ['title' => 'Cargo in Storage', 'route' => 'storage.index', 'permission' => null],
             ['title' => 'Storage Payments', 'route' => 'storage.payments', 'permission' => null],
@@ -283,6 +287,7 @@ return [
     [
         'title' => 'Accounts',
         'icon' => 'fas fa-calculator',
+        'roles' => ['owner', 'admin', 'chiefoperation', 'manager', 'Cashier'],
         'permission' => null,
         'children' => [
             ['title' => 'Accounts Dashboard', 'route' => 'accounts.dashboard', 'permission' => null],

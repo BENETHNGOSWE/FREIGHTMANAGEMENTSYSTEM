@@ -11,6 +11,12 @@
                         $hasPermission = true;
                     }
                     
+                    // Some sections are opened by role rather than by permission (the cargo,
+                    // storage and accounts desks): if a 'roles' list is given, the user must
+                    // hold one of them, otherwise the menu would 403 on click.
+                    $roleAllowed = ! isset($item['roles'])
+                        || auth()->user()->hasAnyRole($item['roles']);
+
                     // Also check if any child item has a permission the user can access
                     $hasVisibleChildren = false;
                     if (isset($item['children'])) {
@@ -28,7 +34,7 @@
                     }
                 @endphp
 
-                @if ($hasPermission || $hasVisibleChildren)
+                @if (($hasPermission || $hasVisibleChildren) && $roleAllowed)
                     <li>
                         @if (isset($item['children']))
                             <a class="has-arrow ai-icon" href="javascript:void()" aria-expanded="false">
