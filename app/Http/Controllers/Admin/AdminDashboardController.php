@@ -57,7 +57,9 @@ class AdminDashboardController extends Controller
 
     public function show($clientadmin)
     {
-        $clientadmin = ClientAdmin::findOrFail($clientadmin);
+        $clientadmin = ClientAdmin::where('id', $clientadmin)
+            ->where('client_id', $this->fms_id)
+            ->firstOrFail();
         $this->data['clientadmin'] = $clientadmin;
         return view('dashboards.admin.profile', $this->data);
     }
@@ -75,6 +77,7 @@ class AdminDashboardController extends Controller
 
     public function update(Request $request, ClientAdmin $clientadmin)
     {
+        abort_unless((int) $clientadmin->client_id === (int) $this->fms_id, 404);
         // $this->authorize('update', $clientAdmin);
         $validated = $request->validate([
             'firstname' => ['required', 'max:255', 'string'],

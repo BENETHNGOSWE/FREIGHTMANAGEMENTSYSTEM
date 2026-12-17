@@ -18,7 +18,7 @@ These are the bugs the Office Expenses Report belonged to. They are read leaks n
 |---|---|---|---|
 | 1 | Containers → **add cargo to container** | ✅ **FIXED** — the modal, its POST, the auto-loader and the load-list PDF all require the container to be yours and filter cargo by client | `ContainerController` (loadContainer / generateContainerloads / showloadstoload / attachPackagetoContainer) |
 | 2 | Cargo → **Load tracking** | ✅ **FIXED** — only your own load numbers answer; anything else says "Load not found" | `LoadpackageController::loadtracking()` |
-| 3 | Record-by-URL: Customers / Loads / Containers / Payments / Staff / Leads / Sender names / Unit types / Customer categories / Load types / Godown addresses / Company invoice details / Branches | ✅ **FIXED** — 39 methods now refuse a foreign id with a 404 before the policy runs; deletes use `firstOrFail()` | `Customer`, `Loadpackage`, `Container`, `Payment`, `Staff` (+ edit/update/delete), `Customerlead`, `Activesendername`, `Unittype`, `Customercategory`, `Loadpackagetype`, `Godown`, `Companyinvoicedetail`, `Branch` |
+| 3 | Record-by-URL (**including Manage Profile**): Customers / Loads / Containers / Payments / Staff / Leads / Sender names / Unit types / Customer categories / Load types / Godown addresses / Company invoice details / Branches | ✅ **FIXED** — 39 methods now refuse a foreign id with a 404 before the policy runs; deletes use `firstOrFail()` | `Customer`, `Loadpackage`, `Container`, `Payment`, `Staff` (+ edit/update/delete), `Customerlead`, `Activesendername`, `Unittype`, `Customercategory`, `Loadpackagetype`, `Godown`, `Companyinvoicedetail`, `Branch` |
 
 ### Found while doing #3: 13 routes that passed nothing to the controller
 
@@ -66,7 +66,7 @@ Fix: either add the missing blades, or point the routes at the screens that do e
 
 | # | Where | What |
 |---|---|---|
-| 6 | `CustomerController::show()` line 129 | runs `Loadpackage::all()` (**every client's loads**, then discarded — the blade reads `$customer->loadpackage`) |
+| 6 | `CustomerController::show()` | ✅ **FIXED** — the `Loadpackage::all()` call (every client's loads, never used by the blade) is gone |
 
 ## Checked and found healthy
 

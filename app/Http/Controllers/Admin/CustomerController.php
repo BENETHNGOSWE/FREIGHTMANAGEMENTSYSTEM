@@ -128,7 +128,6 @@ class CustomerController extends Controller
         abort_unless((int) $customer->client_id === (int) $this->fms_id, 404);
 
         $this->data['customer'] = $customer;
-        $this->data['loadpackage'] = Loadpackage::all();
         return view('dashboards.admin.customers.show', $this->data);
     }
 
