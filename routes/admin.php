@@ -6,7 +6,8 @@ Route::prefix('/')
     ->group(function () {
 
         Route::get('/validate_token', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'validate_subscription_token'])->name('admin.validate_subscription_token');
-        Route::resource('roles', App\Http\Controllers\RoleController::class);
+        // no show(): a role is viewed through its edit screen (it holds the permissions)
+        Route::resource('roles', App\Http\Controllers\RoleController::class)->except(['show']);
       
         // Branches Manage Here
         Route::get('branch', [App\Http\Controllers\Admin\BranchController::class, 'index'])->name('admin.list.branch');

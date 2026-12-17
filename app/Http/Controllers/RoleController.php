@@ -3,7 +3,7 @@
 namespace  App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 use Spatie\Permission\Models\Permission;
 use Illuminate\Support\Facades\DB;
 use App\Models\ClientAdmin;
@@ -27,16 +27,64 @@ class RoleController extends Controller
             if (Auth::check()) {
                 $this->fms_id = Auth::user()->client_id;
                 $this->data['clientadmin'] = ClientAdmin::where('client_id', $this->fms_id)->first();
+
+                // Roles decide what every other user may do, so this screen is not for
+                // everybody: the platform owner, or a user who may view roles.
+                $user = Auth::user();
+                abort_unless(
+                    $user->hasRole('owner') || $user->can('view roles'),
+                    403,
+                    'You do not have access to roles.'
+                );
             }
 
             return $next($request);
         });
     }
 
+    /** The platform owner manages the shipped roles; a client manages only its own. */
+    private function isOwner(): bool
+    {
+        return auth()->check() && auth()->user()->hasRole('owner');
+    }
+
+    /**
+     * Resolve a role this user is allowed to change.
+     *
+     * A client used to be able to pass any id — including `owner`, `admin` or a role
+     * belonging to another business — to edit, update or delete. Now a client only ever
+     * reaches the roles it created itself, and the shipped roles stay read only.
+     */
+    private function ownRole($id): Role
+    {
+        $role = Role::where('id', $id)->firstOrFail();
+
+        if (! $this->isOwner()) {
+            abort_unless((int) $role->client_id === (int) $this->fms_id, 404, 'Role not found.');
+        }
+
+        abort_if(strtolower($role->name) === 'owner', 403, 'This role cannot be changed here.');
+
+        return $role;
+    }
+
     public function index()
     {
         $clientID = auth::user()->client_id;
-        $this->data['roles'] = Role::where('client_id', $clientID)->orWhereNull('client_id')->get();
+
+        // shipped roles (client_id null) are listed so they can be assigned to staff,
+        // but they are read only for a client
+        $roles = Role::where('client_id', $clientID)->orWhereNull('client_id')->get();
+
+        $this->data['roles'] = $roles;
+        $this->data['editableIds'] = $roles->filter(function ($role) {
+            if (strtolower($role->name) === 'owner') {
+                return false;
+            }
+
+            return $this->isOwner() || (int) $role->client_id === (int) $clientID;
+        })->pluck('id')->all();
+
         return view('dashboards.owner.roles_permission.index', $this->data);
     }
 
@@ -65,9 +113,9 @@ class RoleController extends Controller
        return redirect('roles')->with('status','Role Created Successfully');
     }
 
-    public function edit($id)
+    public function edit($role)
     {
-        $this->data['roles'] = Role::find($id);
+        $this->data['roles'] = $this->ownRole($role);
         $this->data['permissions'] = Permission::all();
         return view('dashboards.owner.roles_permission.edit', $this->data);
 
@@ -75,6 +123,11 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
+        if (! $this->isOwner()) {
+            abort_unless((int) $role->client_id === (int) $this->fms_id, 404, 'Role not found.');
+        }
+        abort_if(strtolower($role->name) === 'owner', 403, 'This role cannot be changed here.');
+
         $request->validate([
             'name' => [
                 'required',
@@ -93,17 +146,27 @@ class RoleController extends Controller
         return redirect('roles')->with('status','Role Updated Successfully');
     }
 
-    public function destroy($roleId)
+    public function destroy($role = null, $roleId = null)
     {
-        $role = Role::find($roleId);
+        // the resource route names the parameter {role}, the extra owner route {roleId}
+        $role = $this->ownRole($role ?? $roleId ?? request()->route('roleId'));
+
+        // deleting a role that people still hold would lock them out silently
+        $holders = DB::table('model_has_roles')->where('role_id', $role->id)->count();
+
+        if ($holders > 0) {
+            return redirect('roles')->with('error', 'This role is still assigned to ' . $holders . ' user(s). Move them to another role first.');
+        }
+
         $role->delete();
+
         return redirect('roles')->with('status','Role Deleted Successfully');
     }
 
     public function addPermissionToRole($roleId)
     {
         $permissions = Permission::get();
-        $role = Role::findOrFail($roleId);
+        $role = $this->ownRole($roleId);
         $rolePermissions = DB::table('role_has_permissions')
                                 ->where('role_has_permissions.role_id', $role->id)
                                 ->pluck('role_has_permissions.permission_id','role_has_permissions.permission_id')
@@ -122,7 +185,7 @@ class RoleController extends Controller
             'permission' => 'required'
         ]);
 
-        $role = Role::findOrFail($roleId);
+        $role = $this->ownRole($roleId);
         $role->syncPermissions($request->permission);
 
         return redirect()->back()->with('status','Permissions added to role');
@@ -130,7 +193,7 @@ class RoleController extends Controller
 
 
     public function roleByPermission(Request $request, $roleId) {
-        $roles = Role::find($roleId);
+        $roles = $this->ownRole($roleId);
 
         if($roles) {
             $permissions = $roles->permissions;

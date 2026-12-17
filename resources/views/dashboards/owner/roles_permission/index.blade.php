@@ -25,7 +25,8 @@
                                     <th>
                                         s/n
                                     </th> 
-                                    <th class="text-left">Role Name</th>   
+                                    <th class="text-left">Role Name</th>
+                                    <th class="text-left">Scope</th>   
                                     <th class="text-center">
                                         @lang('crud.common.actions')
                                     </th>
@@ -36,16 +37,21 @@
                                     <tr>
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ strtoupper($role->name) ?? '-' }}</td>
+                                        <td class="small">
+                                            @if ($role->client_id === null)
+                                                <span class="badge light badge-secondary">Platform default — read only</span>
+                                            @else
+                                                <span class="badge light badge-success">Your company</span>
+                                            @endif
+                                        </td>
                                         <td class="text-center" style="width: 180px;">
-                                            <div role="group" aria-label="Row Actions" class="btn-group">
-                                                {{-- @can('update', $companyinvoicedetail) --}}
+                                            @if (in_array($role->id, $editableIds ?? [], true))
+                                                <div role="group" aria-label="Row Actions" class="btn-group">
                                                     <a href="{{ route('roles.edit', $role) }}">
                                                         <button type="button" class="btn btn-outline-success">
                                                             <i class="fas fa-edit"></i>
                                                         </button>
                                                     </a>
-                                                {{-- @endcan --}}
-                                                {{-- @can('delete', $companyinvoicedetail) --}}
                                                     <form class="delete_form" action="{{ route('roles.destroy', $role) }}" method="POST">
                                                         @csrf
                                                         @method('DELETE')
@@ -53,8 +59,10 @@
                                                             <i class="fas fa-trash"></i>
                                                         </button>
                                                     </form>
-                                                {{-- @endcan --}}
-                                            </div>
+                                                </div>
+                                            @else
+                                                <span class="text-muted small">—</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty

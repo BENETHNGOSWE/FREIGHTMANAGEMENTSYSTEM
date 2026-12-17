@@ -11,7 +11,7 @@ class Role extends SpatieRole
     use HasFactory;
     use Searchable;
 
-    protected $fillable = ['name', 'guard_name', 'client_id'];
+    protected $fillable = ['name', 'guard_name', 'client_id', 'is_super_admin', 'is_system_role'];
 
     protected $searchableFields = ['*'];
 
