@@ -72,6 +72,8 @@ class LoadpackagetypeController extends Controller
 
     public function show(Request $request, Loadpackagetype $loadpackagetype): View
     {
+        abort_unless((int) $loadpackagetype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $loadpackagetype);
         $this->data['loadpackagetype'] = $loadpackagetype;
         return view('dashboards.admin.loadpackagetypes.show', $this->data);
@@ -79,6 +81,8 @@ class LoadpackagetypeController extends Controller
 
     public function edit(Loadpackagetype $loadpackagetype)
     {
+        abort_unless((int) $loadpackagetype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $loadpackagetype);
         $this->data['loadpackagetype'] = $loadpackagetype;
         return view('dashboards.admin.loadpackagetypes.edit', $this->data);
@@ -86,6 +90,8 @@ class LoadpackagetypeController extends Controller
 
     public function update(Request $request, Loadpackagetype $loadpackagetype)
     {
+        abort_unless((int) $loadpackagetype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $loadpackagetype);
         $validated = $request->validate([
             'load_type_name' => ['required', 'string', 'max:255'],
@@ -96,13 +102,13 @@ class LoadpackagetypeController extends Controller
         return redirect()->route('admin.list.loadpackagetpye')->with('success', 'Load Type Updated Successfuly');
     }
 
-    public function delete(Request $request, $Loadpackagetype)
+    public function delete(Request $request, $loadpackagetype)
     {
-        $Loadpackagetype = Loadpackagetype::where('id', $Loadpackagetype)
+        $loadpackagetype = Loadpackagetype::where('id', $loadpackagetype)
             ->where('client_id', $this->fms_id)
-            ->first();
-        $this->authorize('delete', $Loadpackagetype);
-        $Loadpackagetype->delete();
+            ->firstOrFail();
+        $this->authorize('delete', $loadpackagetype);
+        $loadpackagetype->delete();
         return redirect()->route('admin.list.loadpackagetpye')->with('success', 'Load Type Successfuly deleted');
     }
 }

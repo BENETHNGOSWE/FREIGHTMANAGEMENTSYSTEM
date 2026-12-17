@@ -70,6 +70,8 @@ class UnittypeController extends Controller
 
     public function show(Request $request, UnitType $unittype): View
     {
+        abort_unless((int) $unittype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $unittype);
         $this->data['unittype'] = $unittype;
         return view('dashboards.admin.unittypes.show', $this->data);
@@ -77,6 +79,8 @@ class UnittypeController extends Controller
 
     public function edit(UnitType $unittype)
     {
+        abort_unless((int) $unittype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $unittype);
         $this->data['unittype'] = $unittype;
         return view('dashboards.admin.unittypes.edit', $this->data);
@@ -84,6 +88,8 @@ class UnittypeController extends Controller
 
     public function update(Request $request, UnitType $unittype)
     {
+        abort_unless((int) $unittype->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $unittype);
         $validated = $request->validate([
             'unittype_name' => ['required', 'string', 'max:255'],
@@ -98,7 +104,7 @@ class UnittypeController extends Controller
     {
         $unittype = UnitType::where('id', $unittype)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $unittype);
         $unittype->delete();
         return redirect()->route('admin.list.unittype')->with('success', 'Unit Type Deleted Successfuly ');

@@ -147,13 +147,15 @@ class StaffController extends Controller
 
     public function show(Request $request, Staff $staff)
     {
+        abort_unless((int) $staff->client_id === (int) $this->fms_id, 404);
+
         $this->data['staff'] = $staff;
         return view('dashboards.admin.staffs.show', $this->data);
     }
 
-    public function edit($id)
+    public function edit($staff)
     {
-        $staff = Staff::findOrFail($id);
+        $staff = Staff::where('id', $staff)->where('client_id', $this->fms_id)->firstOrFail();
         $this->data['page_title'] = 'Edit Staff';
         $client_id = auth()->user()->client_id;
 
@@ -172,9 +174,9 @@ class StaffController extends Controller
     }
 
 
-   public function update(Request $request, $id)
+   public function update(Request $request, $staff)
 {
-    $staff = Staff::findOrFail($id);
+    $staff = Staff::where('id', $staff)->where('client_id', $this->fms_id)->firstOrFail();
 
     $validated = $this->validate($request, $this->rules($staff->user_id));
 
@@ -229,11 +231,11 @@ class StaffController extends Controller
 }
 
 
-    public function delete($id)
+    public function delete($staff)
     {
         try {
             DB::beginTransaction();
-            $asset = Staff::find($id);
+            $asset = Staff::where('id', $staff)->where('client_id', $this->fms_id)->first();
 
             if (!$asset) {
                 return redirect()->route('admin.list.staff')->with('success', 'Staff Deleted Successful');

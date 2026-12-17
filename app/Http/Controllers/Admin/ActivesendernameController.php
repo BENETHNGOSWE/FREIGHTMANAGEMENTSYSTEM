@@ -83,6 +83,8 @@ class ActivesendernameController extends Controller
 
     public function edit(Clientactivename $activename)
     {
+        abort_unless((int) $activename->client_id === (int) $this->fms_id, 404);
+
         $this->data['activename'] = $activename; 
         $this->data['senderNames'] = Sendername::all();
 
@@ -91,6 +93,8 @@ class ActivesendernameController extends Controller
 
     public function update(Request $request, Clientactivename $activename)
     {
+        abort_unless((int) $activename->client_id === (int) $this->fms_id, 404);
+
         
         $validated = $request->validate([
            'sendername_id' => ['required', 'exists:sendernames,id'],

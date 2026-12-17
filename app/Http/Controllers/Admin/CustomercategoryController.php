@@ -73,6 +73,8 @@ class CustomercategoryController extends Controller
 
     public function show(Request $request, Customercategory $customercategory): View
     {
+        abort_unless((int) $customercategory->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $customercategory);
         $this->data['customercategory'] = $customercategory;
         return view('dashboards.admin.customercategories.show', $this->data);
@@ -80,6 +82,8 @@ class CustomercategoryController extends Controller
 
     public function edit(Customercategory $customercategory)
     {
+        abort_unless((int) $customercategory->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $customercategory);
         $this->data['customercategory'] = $customercategory;
         return view('dashboards.admin.customercategories.edit', $this->data);
@@ -87,6 +91,8 @@ class CustomercategoryController extends Controller
 
     public function update(Request $request, Customercategory $customercategory)
     {
+        abort_unless((int) $customercategory->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $customercategory);
         $validated = $request->validate([
             'categoryname' => ['required', 'string', 'max:255'],
@@ -101,7 +107,7 @@ class CustomercategoryController extends Controller
     {
         $customercategory = Customercategory::where('id', $customercategory)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $customercategory);
         $customercategory->delete();
         return redirect()->route('admin.list.customercategory')->with('success', 'Customer Catgory Deleted Successfuly ');

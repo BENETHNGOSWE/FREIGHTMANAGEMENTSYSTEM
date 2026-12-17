@@ -76,6 +76,8 @@ class ContainerController extends Controller
 
     public function show(Request $request, Container $container): View
     {
+        abort_unless((int) $container->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $container);
         $this->data['container'] = $container;
         return view('dashboards.admin.containers.show', $this->data);
@@ -83,6 +85,8 @@ class ContainerController extends Controller
 
     public function edit(Container $container)
     {
+        abort_unless((int) $container->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $container);
         $this->data['container'] = $container;
         return view('dashboards.admin.containers.edit', $this->data);
@@ -90,6 +94,8 @@ class ContainerController extends Controller
 
     public function update(Request $request, Container $container)
     {
+        abort_unless((int) $container->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $container);
         $validated = $request->validate([
             'container_volume' => ['required', 'string', 'max:255'],
@@ -104,7 +110,7 @@ class ContainerController extends Controller
 
     public function delete(Request $request, $container)
     {
-        $container = Container::where('id', $container)->where('client_id', $this->fms_id)->first();
+        $container = Container::where('id', $container)->where('client_id', $this->fms_id)->firstOrFail();
         $this->authorize('delete', $container);
         $container->delete();
         return redirect()->route('admin.list.container')->with('success', 'Container Deleted Successfuly ');
@@ -112,10 +118,10 @@ class ContainerController extends Controller
 
     
 
-    public function loadContainer($containerId)
+    public function loadContainer($container)
     {
         // tenant first: the container must be ours and the pool of cargo is only ours
-        $container = Container::where('id', $containerId)->where('client_id', $this->fms_id)->firstOrFail();
+        $container = Container::where('id', $container)->where('client_id', $this->fms_id)->firstOrFail();
         $availableLoads = Loadpackage::where('client_id', $this->fms_id)
             ->whereNull('container_id')
             ->orderBy('load_volume', 'desc')

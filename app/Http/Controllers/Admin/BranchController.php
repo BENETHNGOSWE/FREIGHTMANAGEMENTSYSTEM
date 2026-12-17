@@ -70,6 +70,8 @@ class BranchController extends Controller
 
     public function show(Request $request, Branch $branch): View
     {
+        abort_unless((int) $branch->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $branch);
         $this->data['branch'] = $branch;
         return view('dashboards.admin.branches.show', $this->data);
@@ -77,6 +79,8 @@ class BranchController extends Controller
 
     public function edit(Branch $branch)
     {
+        abort_unless((int) $branch->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $branch);
         $this->data['branch'] = $branch;
         return view('dashboards.admin.branches.edit', $this->data);
@@ -84,6 +88,8 @@ class BranchController extends Controller
 
     public function update(Request $request, Branch $branch)
     {
+        abort_unless((int) $branch->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $branch);
         $validated = $request->validate([
             'branch_name' => ['required', 'string', 'max:255'],
@@ -98,7 +104,7 @@ class BranchController extends Controller
     {
         $branch = Branch::where('id', $branch)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $branch);
         $branch->delete();
         return redirect()->route('admin.list.branch')->with('success', 'Branch Deleted Successfuly ');

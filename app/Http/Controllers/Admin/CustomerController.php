@@ -125,6 +125,8 @@ class CustomerController extends Controller
      */
     public function show(Customer $customer)
     {
+        abort_unless((int) $customer->client_id === (int) $this->fms_id, 404);
+
         $this->data['customer'] = $customer;
         $this->data['loadpackage'] = Loadpackage::all();
         return view('dashboards.admin.customers.show', $this->data);
@@ -135,6 +137,8 @@ class CustomerController extends Controller
      */
     public function edit(Customer $customer)
     {
+        abort_unless((int) $customer->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $customer);
         $this->data['page_title'] = 'Edit Staff';
         $client_id = auth()->user()->client_id;
@@ -150,6 +154,8 @@ class CustomerController extends Controller
      */
     public function update(Request $request, Customer $customer)
     {
+        abort_unless((int) $customer->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $customer);
         $validated = $this->validate($request, $this->rules($customer->user->id));
     
@@ -180,7 +186,7 @@ class CustomerController extends Controller
     {
         $customer = Customer::where('id', $customer)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $customer);
         $customer->delete();
         return redirect()->route('admin.list.customer', $customer)->with('success', 'customer Deleted Successful');

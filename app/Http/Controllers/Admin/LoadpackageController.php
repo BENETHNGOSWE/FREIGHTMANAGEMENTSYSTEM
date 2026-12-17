@@ -138,6 +138,8 @@ class LoadpackageController extends Controller
 
     public function show(Request $request, Loadpackage $loadpackage): View
     {
+        abort_unless((int) $loadpackage->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $loadpackage);
         $this->data['loadpackage'] = $loadpackage;
         return view('dashboards.admin.loadpackages.show', $this->data);
@@ -145,6 +147,8 @@ class LoadpackageController extends Controller
 
     public function edit(Request $request, Loadpackage $loadpackage): View
     {
+        abort_unless((int) $loadpackage->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $loadpackage);
         $this->data['loadpackage'] = $loadpackage;
         $this->data['unittypes'] = UnitType::pluck('unittype_name', 'id');
@@ -155,6 +159,8 @@ class LoadpackageController extends Controller
 
     public function update(Request $request, Loadpackage $loadpackage)
     {
+        abort_unless((int) $loadpackage->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $loadpackage);
 
         $oldPrice = $loadpackage->load_price;
@@ -194,11 +200,11 @@ class LoadpackageController extends Controller
         return redirect()->route('admin.list.loadpackage')->with('success', 'Load updated successfully');
     }
 
-    public function delete(Request $request, $load)
+    public function delete(Request $request, $loadpackage)
     {
-        $load = loadpackage::where('id', $load)
+        $load = loadpackage::where('id', $loadpackage)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $load);
         $load->delete();
         return redirect()->route('admin.list.loadpackage', $load)->with('success', 'load Deleted Successful');

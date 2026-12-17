@@ -18,7 +18,27 @@ These are the bugs the Office Expenses Report belonged to. They are read leaks n
 |---|---|---|---|
 | 1 | Containers → **add cargo to container** | ✅ **FIXED** — the modal, its POST, the auto-loader and the load-list PDF all require the container to be yours and filter cargo by client | `ContainerController` (loadContainer / generateContainerloads / showloadstoload / attachPackagetoContainer) |
 | 2 | Cargo → **Load tracking** | ✅ **FIXED** — only your own load numbers answer; anything else says "Load not found" | `LoadpackageController::loadtracking()` |
-| 3 | Record-by-URL: Customers / Loads / Containers / Payments / Staff / Sender names / Unit types / Customer categories / Load types / Godown addresses / Company invoice details / Branches | ⬜ **OPEN** — `show`, `edit` and `update` take the id straight from the URL, so another business's row opens — and `update` **saves over it** | `Customer:126`, `Loadpackage`, `Container`, `Payment`, `Staff:show+viewProfile+updateProfile`, `Activesendername:edit`, `Unittype`, `Customercategory`, `Loadpackagetype`, `Godown`, `Companyinvoicedetail`, `Branch` |
+| 3 | Record-by-URL: Customers / Loads / Containers / Payments / Staff / Leads / Sender names / Unit types / Customer categories / Load types / Godown addresses / Company invoice details / Branches | ✅ **FIXED** — 39 methods now refuse a foreign id with a 404 before the policy runs; deletes use `firstOrFail()` | `Customer`, `Loadpackage`, `Container`, `Payment`, `Staff` (+ edit/update/delete), `Customerlead`, `Activesendername`, `Unittype`, `Customercategory`, `Loadpackagetype`, `Godown`, `Companyinvoicedetail`, `Branch` |
+
+### Found while doing #3: 13 routes that passed nothing to the controller
+
+Laravel matches route parameters to controller arguments **by name**. These routes declared a
+parameter with one name and the method with another, so the argument arrived as `null` and the
+screen 404'd (or threw) for everybody — tenant guard or not:
+
+| Route parameter | Controller signature | Screen |
+|---|---|---|
+| `{staff}` | `edit($id)` / `update($request, $id)` / `delete($id)` | Staff edit / update / delete |
+| `{customerlead}` | `edit($id)` / `update($request, $id)` | Leads edit / update |
+| `{companyinvoicedetail}` | `show($Companyinvoicedetail)` (case differs) | Company invoice details |
+| `{loadpackagetype}` | `delete($Loadpackagetype)` (case differs) | Load type delete |
+| `{loadpackage}` | `delete($load)` | Load delete |
+| `{container}` | `loadContainer($containerId)` | Auto-load container |
+| `{ids}` | `printExpenseInvoice($expenseinvoice_ids)` | Merged expense PDF |
+| `{invoice}` | `generateInvoicePDF($id)` / `UpdatedInvoicePDF($id)` | Invoice + final invoice PDF |
+| `{clientadmin}` | `edit($request, $id)` | Manage profile / company details |
+
+All 13 argument names now match their route, and the profile screen is client-scoped too.
 
 Items 1 and 2 are fixed in this commit; the tests that pin them are
 `tests/Feature/ContainerAndTrackingTenantTest.php` (6 tests, two tenants).

@@ -132,6 +132,7 @@ class CustomerleadController extends Controller
      */
     public function show(Customerlead $customerlead)
     {
+        abort_unless((int) $customerlead->client_id === (int) $this->fms_id, 404);
         $this->data['customerlead'] = $customerlead;
         $this->data['customercategory'] = Customercategory::where('client_id', $this->fms_id)->get();
         return view('dashboards.admin.customerleads.show', $this->data);
@@ -140,9 +141,9 @@ class CustomerleadController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($id)
+    public function edit($customerlead)
     {
-        $customerlead = Customerlead::findOrFail($id); // Fetch the customer lead by ID
+        $customerlead = Customerlead::where('id', $customerlead)->where('client_id', $this->fms_id)->firstOrFail();
         $this->data['page_title'] = 'Edit Customer Lead';
         $client_id = auth()->user()->client_id;
         $this->data['customerlead'] = $customerlead;
@@ -157,12 +158,12 @@ class CustomerleadController extends Controller
         return view('dashboards.admin.customerleads.edit', $this->data);
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, $customerlead)
     {
-        $customerlead = Customerlead::findOrFail($id);
+        $customerlead = Customerlead::where('id', $customerlead)->where('client_id', $this->fms_id)->firstOrFail();
         $this->authorize('update', $customerlead);
 
-        $validated = $this->validate_customerlead($request, $id);
+        $validated = $this->validate_customerlead($request, $customerlead->id);
 
         try {
             DB::beginTransaction();
@@ -181,7 +182,7 @@ class CustomerleadController extends Controller
 
     public function delete(Request $request, $customerlead)
     {
-        $customerlead = Customerlead::where('id', $customerlead)->where('client_id', $this->fms_id)->first();
+        $customerlead = Customerlead::where('id', $customerlead)->where('client_id', $this->fms_id)->firstOrFail();
         $this->authorize('delete', $customerlead);
         $customerlead->delete();
         return redirect()->route('admin.list.customerlead', $customerlead)->with('success', 'Customer Lead Deleted Successful');

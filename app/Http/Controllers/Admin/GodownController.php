@@ -73,6 +73,8 @@ class GodownController extends Controller
 
     public function show(Request $request, GodownAddress $godownaddress): View
     {
+        abort_unless((int) $godownaddress->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $godownaddress);
         $this->data['godownaddress'] = $godownaddress;
         return view('dashboards.admin.godownaddress.show', $this->data);
@@ -80,6 +82,8 @@ class GodownController extends Controller
 
     public function edit(GodownAddress $godownaddress)
     {
+        abort_unless((int) $godownaddress->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $godownaddress);
         $this->data['godownaddress'] = $godownaddress;
         return view('dashboards.admin.godownaddress.edit', $this->data);
@@ -87,6 +91,8 @@ class GodownController extends Controller
 
     public function update(Request $request, GodownAddress $godownaddress)
     {
+        abort_unless((int) $godownaddress->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $godownaddress);
         $validated = $request->validate([
             'godown_location' => ['required', 'string', 'max:255'],
@@ -103,7 +109,7 @@ class GodownController extends Controller
     {
         $godownaddress = GodownAddress::where('id', $godownaddress)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $godownaddress);
         $godownaddress->delete();
         return redirect()->route('admin.list.godownaddress')->with('success', 'godownaddress Deleted Successfuly ');

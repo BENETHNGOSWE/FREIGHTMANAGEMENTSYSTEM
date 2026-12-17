@@ -174,9 +174,9 @@ class InvoiceController extends Controller
         return redirect()->back()->with('success', 'Payment recorded successfully.');
     }
 
-    public function generateInvoicePDF($id)
+    public function generateInvoicePDF($invoice)
     {
-        $invoice = Invoice::with('invoiceLoads.loadpackage', 'customer')->findOrFail($id);
+        $invoice = Invoice::with('invoiceLoads.loadpackage', 'customer')->findOrFail($invoice);
         $this->ensureOwnInvoice($invoice);
         $client = Client::findOrFail($invoice->client_id);
         $paymentInfo = Payment::where('client_id', $invoice->client_id)->get();
@@ -190,9 +190,9 @@ class InvoiceController extends Controller
     }
 
 
-    public function UpdatedInvoicePDF($id)
+    public function UpdatedInvoicePDF($invoice)
     {
-        $invoice = Invoice::with('invoiceLoads.loadpackage', 'customer')->findOrFail($id);
+        $invoice = Invoice::with('invoiceLoads.loadpackage', 'customer')->findOrFail($invoice);
         $this->ensureOwnInvoice($invoice);
         $client = Client::findOrFail($invoice->client_id);
         $paymentInfo = Payment::where('client_id', $invoice->client_id)->get();

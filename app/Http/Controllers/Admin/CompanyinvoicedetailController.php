@@ -102,15 +102,19 @@ class CompanyinvoicedetailController extends Controller
     }
 
 
-    public function show(Request $request, Companyinvoicedetail $Companyinvoicedetail): View
+    public function show(Request $request, Companyinvoicedetail $companyinvoicedetail): View
     {
-        $this->authorize('view', $Companyinvoicedetail);
-        $this->data['Companyinvoicedetail'] = $Companyinvoicedetail;
+        abort_unless((int) $companyinvoicedetail->client_id === (int) $this->fms_id, 404);
+
+        $this->authorize('view', $companyinvoicedetail);
+        $this->data['Companyinvoicedetail'] = $companyinvoicedetail;
         return view('dashboards.admin.companyinvoicedetails.show', $this->data);
     }
 
     public function edit(Companyinvoicedetail $companyinvoicedetail)
     {
+        abort_unless((int) $companyinvoicedetail->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $companyinvoicedetail);
         $this->data['companyinvoicedetail'] = $companyinvoicedetail;
         return view('dashboards.admin.companyinvoicedetails.edit', $this->data);
@@ -118,6 +122,8 @@ class CompanyinvoicedetailController extends Controller
 
     public function update(Request $request, CompanyInvoiceDetail $companyinvoicedetail)
     {
+        abort_unless((int) $companyinvoicedetail->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $companyinvoicedetail);
     
         $validated = $this->validated_company_invoice_detail($request, $companyinvoicedetail);
@@ -158,7 +164,7 @@ class CompanyinvoicedetailController extends Controller
 
     public function delete(Request $request, $companyinvoicedetail)
     {
-        $companyinvoicedetail = Companyinvoicedetail::where('id', $companyinvoicedetail)->where('client_id', $this->fms_id)->first();
+        $companyinvoicedetail = Companyinvoicedetail::where('id', $companyinvoicedetail)->where('client_id', $this->fms_id)->firstOrFail();
         $this->authorize('delete', $companyinvoicedetail);
         $companyinvoicedetail->delete();
         return redirect()->route('admin.list.companyinvoicedetail')->with('success', 'Company Invoice Details Deleted Successfully');

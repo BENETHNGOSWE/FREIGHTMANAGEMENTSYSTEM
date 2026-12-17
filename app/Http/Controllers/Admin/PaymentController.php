@@ -71,6 +71,8 @@ class PaymentController extends Controller
 
     public function show(Request $request, Payment $payment): View
     {
+        abort_unless((int) $payment->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('view', $payment);
         $this->data['payment'] = $payment;
         return view('dashboards.admin.payments.show', $this->data);
@@ -78,6 +80,8 @@ class PaymentController extends Controller
 
     public function edit(Payment $payment)
     {
+        abort_unless((int) $payment->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $payment);
         $this->data['payment'] = $payment;
         return view('dashboards.admin.payments.edit', $this->data);
@@ -85,6 +89,8 @@ class PaymentController extends Controller
 
     public function update(Request $request, Payment $payment)
     {
+        abort_unless((int) $payment->client_id === (int) $this->fms_id, 404);
+
         $this->authorize('update', $payment);
         $validated = $request->validate([
             'Bank_name' => ['required', 'string', 'max:255'],
@@ -100,7 +106,7 @@ class PaymentController extends Controller
     {
         $payment = Payment::where('id', $payment)
             ->where('client_id', $this->fms_id)
-            ->first();
+            ->firstOrFail();
         $this->authorize('delete', $payment);
         $payment->delete();
         return redirect()->route('admin.list.payment')->with('success', 'payment Deleted Successfuly ');

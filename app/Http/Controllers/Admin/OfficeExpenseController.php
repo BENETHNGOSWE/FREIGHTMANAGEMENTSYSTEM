@@ -167,10 +167,10 @@ class OfficeExpenseController extends Controller
 
 
 
-public function printExpenseInvoice($expenseinvoice_ids)
+public function printExpenseInvoice($ids)
 {
     // Check if we're dealing with multiple expense invoices
-    $expenseInvoiceIds = explode(',', $expenseinvoice_ids);
+    $expenseInvoiceIds = explode(',', (string) $ids);
     $isMultiple = count($expenseInvoiceIds) > 1;
     
     if ($isMultiple) {
@@ -230,7 +230,7 @@ public function printExpenseInvoice($expenseinvoice_ids)
     } else {
         // SINGLE EXPENSE - Your existing code
         $expenseinvoice = OfficeExpense::with(['client', 'categoryexpense'])
-            ->where('id', $expenseinvoice_ids)
+            ->where('id', $ids)
             ->where('client_id', $this->fms_id)
             ->firstOrFail();
         

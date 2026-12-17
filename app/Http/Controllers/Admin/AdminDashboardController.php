@@ -62,10 +62,12 @@ class AdminDashboardController extends Controller
         return view('dashboards.admin.profile', $this->data);
     }
 
-    public function edit(Request $request, $id)
+    public function edit(Request $request, $clientadmin)
     {
         // $this->authorize('update', $clientAdmin);
-        $clientadmin = ClientAdmin::findOrFail($id);
+        $clientadmin = ClientAdmin::where('id', $clientadmin)
+            ->where('client_id', $this->fms_id)
+            ->firstOrFail();
 
         $this->data['clientadmin'] = $clientadmin;
         return view('dashboards.admin.edit', $this->data);
