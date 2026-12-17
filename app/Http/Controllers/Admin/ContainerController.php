@@ -114,8 +114,12 @@ class ContainerController extends Controller
 
     public function loadContainer($containerId)
     {
-        $container = Container::findOrFail($containerId);
-        $availableLoads = Loadpackage::whereNull('container_id')->orderBy('load_volume', 'desc')->get();
+        // tenant first: the container must be ours and the pool of cargo is only ours
+        $container = Container::where('id', $containerId)->where('client_id', $this->fms_id)->firstOrFail();
+        $availableLoads = Loadpackage::where('client_id', $this->fms_id)
+            ->whereNull('container_id')
+            ->orderBy('load_volume', 'desc')
+            ->get();
 
         // Define tolerance levels as absolute volume differences
         $toleranceLevels = [
@@ -226,8 +230,9 @@ class ContainerController extends Controller
 
     public function generateContainerloads($containerId)
     {
-        $container = Container::findOrFail($containerId);
+        $container = Container::where('id', $containerId)->where('client_id', $this->fms_id)->firstOrFail();
         $loads = Containerloading::where('container_id', $containerId)
+            ->where('client_id', $this->fms_id)
             ->with(['loadpackage', 'client'])
             ->get();
 
@@ -258,14 +263,25 @@ class ContainerController extends Controller
 
     public function showloadstoload($id)
     {
+        // the container has to belong to us before we show (or attach) anything
+        Container::where('id', $id)->where('client_id', $this->fms_id)->firstOrFail();
+
+        // the container is ours, so everything attached to it is ours
         $loadedIdsForContainer = ContainerLoading::where('container_id', $id)
             ->pluck('loadpackage_id')
             ->toArray();
-        $allLoadedIds = ContainerLoading::pluck('loadpackage_id')->toArray();
-        $allloads = LoadPackage::where(function ($query) use ($allLoadedIds, $loadedIdsForContainer) {
-            $query->whereNotIn('id', $allLoadedIds)
-                  ->orWhereIn('id', $loadedIdsForContainer);
-        })->get();
+
+        // "already booked anywhere" must only look at our own cargo — this used to be
+        // the whole table, which is how other businesses' loads appeared in the list
+        $allLoadedIds = ContainerLoading::whereHas('loadpackage', function ($query) {
+            $query->where('client_id', $this->fms_id);
+        })->pluck('loadpackage_id')->toArray();
+
+        $allloads = LoadPackage::where('client_id', $this->fms_id)
+            ->where(function ($query) use ($allLoadedIds, $loadedIdsForContainer) {
+                $query->whereNotIn('id', $allLoadedIds)
+                      ->orWhereIn('id', $loadedIdsForContainer);
+            })->get();
 
         return view('dashboards.admin.containers.modal_load_content', [
             'allloads' => $allloads,
@@ -276,6 +292,9 @@ class ContainerController extends Controller
 
     public function attachPackagetoContainer(Request $request, $id)
     {
+        // never trust the ids in the URL or in the form
+        Container::where('id', $id)->where('client_id', $this->fms_id)->firstOrFail();
+
         $packageIds = $request->package_ids ?? [];
 
         ContainerLoading::where('container_id', $id)->delete();
@@ -283,7 +302,10 @@ class ContainerController extends Controller
         $clientName = auth()->user()->client->client_name ?? 'Our Company';
 
         foreach ($packageIds as $packageId) {
-            $load = LoadPackage::with(['unittype', 'customer'])->find($packageId);
+            $load = LoadPackage::with(['unittype', 'customer'])
+                ->where('id', $packageId)
+                ->where('client_id', $this->fms_id)
+                ->first();
 
             if (!$load) continue;
 

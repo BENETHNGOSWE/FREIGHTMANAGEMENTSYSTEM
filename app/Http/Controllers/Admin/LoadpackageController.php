@@ -214,7 +214,10 @@ class LoadpackageController extends Controller
         $request->validate([
             'load_no' => 'required|string|max:255',
         ]);
-        $loadpackage = LoadPackage::where('load_no', $request->load_no)->first();
+        // only ever find our own cargo: load numbers are sequential and guessable
+        $loadpackage = LoadPackage::where('client_id', $this->fms_id)
+            ->where('load_no', $request->load_no)
+            ->first();
         if ($loadpackage) {
             $this->data['loadpackage'] = $loadpackage;
             return view('dashboards.admin.loadpackages.track', $this->data);
