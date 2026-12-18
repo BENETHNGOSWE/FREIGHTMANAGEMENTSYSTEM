@@ -8,10 +8,14 @@
     ],
     "license": "MIT",
     "require": {
-        "php": ">=8.2",
         "bacon/bacon-qr-code": "^3.0",
         "barryvdh/laravel-dompdf": "^3.0",
         "barryvdh/laravel-snappy": "^1.0",
+        "ext-bcmath": "*",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-zip": "*",
         "guzzlehttp/guzzle": "^7.2",
         "intervention/image": "2.7.*",
         "laravel/framework": "^10.10",
@@ -20,6 +24,7 @@
         "laravel/ui": "^4.0",
         "livewire/livewire": "^2.5",
         "maatwebsite/excel": "^3.1",
+        "php": ">=8.2 <8.4",
         "spatie/laravel-permission": "^6.9"
     },
     "require-dev": {
