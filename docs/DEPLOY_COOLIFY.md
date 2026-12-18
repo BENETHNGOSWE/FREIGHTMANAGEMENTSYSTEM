@@ -13,12 +13,29 @@ Deployment failed
 Railpack reads the PHP version **from `composer.json`** and only supports **8.2 and above**.
 `composer.json` asked for `"php": "^8.1"`, so Railpack resolved 8.1 and stopped.
 
-Fixed in the repo: `composer.json` now says `"php": ">=8.2 <8.4"`. The range matters —
-Railpack picks the **newest** PHP that satisfies the constraint, and with a bare `>=8.2` it
-resolved **8.6**, a not-yet-released PHP where `pecl` is missing and every extension has to
-be compiled from source (that is why the rows and rows of `libtool: compile` scroll past).
-The upper bound keeps it on 8.3.x, which Laravel 10 fully supports, while a local PHP 8.2
-still satisfies `composer install`.
+Fixed in the repo: `composer.json` now says `"php": "^8.3"`.
+
+Why not a range: Railpack only understands the **caret** form. It strips the `^` and uses
+what is left as the image tag (`dunglas/frankenphp:php8.3-trixie`). A range such as
+`">=8.2 <8.4"` is passed through unresolved and the builder silently falls back to the
+newest PHP it knows — 8.6.1 — which then fails every package that caps at 8.4
+(`ezyang/htmlpurifier`, `nette/schema`, `sabberworm/php-css-parser`, …).
+
+Local development: PHP 8.3 or newer is now required for `composer install`. On a machine
+still on 8.2 use `composer install --ignore-platform-req=php`, or upgrade XAMPP to 8.3.
+
+## Third error: `composer install` on PHP 8.6.1
+
+```
+Your lock file does not contain a compatible set of packages.
+  - Root composer.json requires php >=8.2 <8.4 but your php version (8.6.1) does not satisfy it.
+  - ezyang/htmlpurifier v4.18.0 requires … ~8.4.0 -> your php version (8.6.1) does not satisfy it.
+ERROR: process "composer install --optimize-autoloader --no-scripts --no-interaction" failed
+```
+
+The `>=8.2 <8.4` range never reached the image picker, so the build still ran on 8.6.1.
+`"php": "^8.3"` is the form Railpack actually parses, and `dunglas/frankenphp:php8.3-trixie`
+exists on Docker Hub.
 
 ## Second error: `install-php-extensions ... redis` → `pecl: not found`
 
