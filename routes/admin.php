@@ -20,14 +20,8 @@ Route::prefix('/')
 
       
 
-        // Unity Type Manage Here
-        Route::get('unittype', [App\Http\Controllers\Admin\UnittypeController::class, 'index'])->name('admin.list.unittype');
-        Route::get('unittypecreate', [App\Http\Controllers\Admin\UnittypeController::class, 'create'])->name('admin.create.unittype');
-        Route::post('unittype/store', [App\Http\Controllers\Admin\UnittypeController::class, 'store'])->name('admin.store.unittype');
-        Route::get('unittype/edit/{unittype}', [App\Http\Controllers\Admin\UnittypeController::class, 'edit'])->name('admin.edit.unittype');
-        Route::put('unittype/update/{unittype}', [App\Http\Controllers\Admin\UnittypeController::class, 'update'])->name('admin.update.unittype');
-        Route::get('unittype/show/{unittype}', [App\Http\Controllers\Admin\UnittypeController::class, 'show'])->name('admin.show.unittype');
-        Route::delete('unittype/delete/{unittype}', [App\Http\Controllers\Admin\UnittypeController::class, 'delete'])->name('admin.delete.unittype');
+        // Unit Type lives in routes/multiple.php: it was registered in both files, the same
+        // URI twice and the same seven route names twice, which breaks route:cache.
 
         // Activename Manage Here
         Route::get('activename', [App\Http\Controllers\Admin\ActivesendernameController::class, 'index'])->name('admin.list.activename');

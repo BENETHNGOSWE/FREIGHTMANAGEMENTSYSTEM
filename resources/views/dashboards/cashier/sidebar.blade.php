@@ -118,7 +118,7 @@
                             <span>Categories List</span>
                         </a></li>
 
-                    <li><a href="{{ route('reception.list.customerlead') }}">
+                    <li><a href="{{ route('cashier.list.customerlead') }}">
                             <i class="fa-solid fa-list-ol"></i>
                             <span>Leads List</span>
                         </a></li>

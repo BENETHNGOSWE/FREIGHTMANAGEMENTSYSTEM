@@ -32,9 +32,8 @@ use App\Http\Controllers\SubscriptionInvoiceController;
 | contains the "web" middleware group. Now create something great!
 |
 */
-Route::get('/', function () {
-    return view('welcome');
-});
+// '/' is served by the auth home route further down; a closure here would also stop
+// `php artisan route:cache` from working during the deploy build.
 
 Auth::routes();
 
