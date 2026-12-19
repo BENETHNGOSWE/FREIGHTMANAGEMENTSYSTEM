@@ -87,7 +87,7 @@
                                           maxlength="480" required
                                           placeholder="Mzigo wako umefika...">{{ old('message') }}</textarea>
                                 <small class="text-muted">
-                                    Use <code>{{ '{{ customer_firstname }}' }}</code> to greet each customer by name.
+                                    Use <code>@{{ customer_firstname }}</code> to greet each customer by name.
                                 </small>
                             </div>
 
