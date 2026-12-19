@@ -185,6 +185,7 @@
                                 <th>Date</th>
                                 <th>Description</th>
                                 <th>Type</th>
+                                <th>Container</th>
                                 <th class="text-center">CBM</th>
                                 <th class="text-center">KG</th>
                                 <th class="text-right">Invoiced value</th>
@@ -198,6 +199,13 @@
                                     <td>{{ $load->created_at?->format('d M Y') }}</td>
                                     <td>{{ $load->load_description ?: $load->load_name }}</td>
                                     <td>{{ $load->loadpackagetype->load_type_name ?? '—' }}</td>
+                                    <td>
+                                        @if($load->container_id)
+                                            {{ $containerNumbers[$load->container_id] ?? '—' }}
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td class="text-center">{{ number_format((float) $load->load_volume, 2) }}</td>
                                     <td class="text-center">
                                         {{ number_format((float) ($load->verified_weight_value ?: $load->load_weight_value), 2) }}
@@ -217,7 +225,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="text-center py-3">No loose cargo.</td></tr>
+                                <tr><td colspan="9" class="text-center py-3">No loose cargo.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

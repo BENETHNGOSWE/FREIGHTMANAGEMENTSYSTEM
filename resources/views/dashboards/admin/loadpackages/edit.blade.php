@@ -117,6 +117,22 @@
                 
                 <div class="col-md-6">
                     <div class="form-group">
+                        <label for="cargo_mode">Cargo type</label>
+                        <select name="cargo_mode" id="cargo_mode" class="form-control">
+                            @foreach (\App\Models\Loadpackage::CARGO_MODES as $value => $label)
+                                <option value="{{ $value }}" {{ ($loadpackage->cargo_mode ?: 'lcl') == $value ? 'selected' : '' }}>
+                                    {{ $label }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('cargo_mode')
+                            <div class="text-danger">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-group">
                         <label for="load_weight_value">Unit Value </label>
                         <input type="text" value="{{ $loadpackage->load_weight_value }}" name="load_weight_value" class="form-control" placeholder="Status">
                         @error('load_weight_value') <div class="text-danger">{{ $message }}</div> @enderror

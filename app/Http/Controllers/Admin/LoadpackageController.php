@@ -78,6 +78,7 @@ class LoadpackageController extends Controller
             'load_weight_value.*' => ['required', 'numeric'],
             'unittype_id.*' => ['required', 'max:255', 'exists:unit_types,id'],
             'container_id.*' => ['nullable', 'required_if:is_ocean.*,true', 'exists:containers,id'],
+            'cargo_mode.*' => ['nullable', 'in:fcl,lcl'],
             'load_length.*' => ['nullable', 'numeric', 'min:0'],
             'load_width.*' => ['nullable', 'numeric', 'min:0'],
             'load_height.*' => ['nullable', 'numeric', 'min:0'],
@@ -176,6 +177,7 @@ class LoadpackageController extends Controller
             'load_weight_value' => ['nullable', 'string', 'max:255'],
             'unittype_id' => ['required', 'max:255', 'exists:unit_types,id'],
             'container_id.*' => ['required', 'max:255', 'exists:containers,id'],
+            'cargo_mode' => ['nullable', 'in:fcl,lcl'],
         ]);
 
         $loadpackage->update($validate);

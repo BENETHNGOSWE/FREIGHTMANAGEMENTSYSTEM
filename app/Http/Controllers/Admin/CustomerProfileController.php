@@ -59,14 +59,19 @@ class CustomerProfileController extends Controller
             ->get()
             ->keyBy('id');
 
-        $fullCargo = $loads->whereNotNull('container_id')->groupBy('container_id')
+        // Full or loose is what was picked on the load form, not whether the load happens
+        // to have a container: a shared container carries several customers' loose cargo.
+        $fullLoads = $loads->filter(fn ($load) => $load->isFullContainer());
+        $looseLoads = $loads->reject(fn ($load) => $load->isFullContainer());
+
+        $fullCargo = $fullLoads->groupBy('container_id')
             ->map(function ($group, $containerId) use ($containers) {
                 return $this->cargoBucket($containers->get($containerId), $group);
             })
             ->sortByDesc('volume')
             ->values();
 
-        $looseCargo = $this->cargoBucket(null, $loads->whereNull('container_id')->values());
+        $looseCargo = $this->cargoBucket(null, $looseLoads->values());
 
         $invoices = Invoice::where('client_id', $this->fms_id)
             ->where('customer_id', $client->id)
@@ -109,6 +114,9 @@ class CustomerProfileController extends Controller
                 ->values();
 
         $this->data['customer'] = $client;
+        // a loose load can still travel inside a container; the number is shown so the
+        // warehouse can find it
+        $this->data['containerNumbers'] = $containers->pluck('container_number', 'id');
         $this->data['fullCargo'] = $fullCargo;
         $this->data['looseCargo'] = $looseCargo;
         $this->data['invoices'] = $invoices;

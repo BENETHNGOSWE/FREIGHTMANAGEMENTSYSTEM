@@ -12,7 +12,7 @@ class Loadpackage extends Model
         'load_no', 'load_description', 'load_name', 'load_price', 'load_transport_date',
         'load_delivery_date', 'load_weight_value', 'load_trucking_number', 'client_id',
         'loadpackagetype_id', 'customer_id', 'unittype_id', 'user_id', 'container_id',
-        'load_length', 'load_width', 'load_height', 'load_volume',
+        'load_length', 'load_width', 'load_height', 'load_volume', 'cargo_mode',
         // cargo registration / warehouse
         'china_location', 'batch_no', 'qr_token', 'cargo_status', 'arrived_at',
         'original_weight_value', 'verified_weight_value', 'verified_at', 'has_damage',
@@ -30,6 +30,25 @@ class Loadpackage extends Model
         'has_wrong_item' => 'boolean',
         'weight_price_impact' => 'decimal:2',
     ];
+
+    /**
+     * Full container (FCL) or loose / shared cargo (LCL). Picked when the load is
+     * registered; a customer can have both at the same time.
+     */
+    public const CARGO_MODES = [
+        'fcl' => 'Full container (FCL)',
+        'lcl' => 'Loose / shared (LCL)',
+    ];
+
+    public function cargoModeLabel(): string
+    {
+        return self::CARGO_MODES[$this->cargo_mode] ?? 'Loose / shared (LCL)';
+    }
+
+    public function isFullContainer(): bool
+    {
+        return $this->cargo_mode === 'fcl';
+    }
 
     /** The journey a cargo walks through, in order. */
     public const STATUSES = [

@@ -110,6 +110,9 @@ class LoadPackageHelper
         $load->load_volume = $load->load_length * $load->load_width * $load->load_height;
 
         $load->container_id = $validatedData['is_ocean'][$index] ? $validatedData['container_id'][$index] ?? null : null;
+
+        // full container or loose / shared, chosen by whoever registers the load
+        $load->cargo_mode = $validatedData['cargo_mode'][$index] ?? 'lcl';
         $load->load_weight_value = $validatedData['load_weight_value'][$index];
         $load->loadpackagetype_id = $validatedData['loadpackagetype_id'][$index];
         $load->unittype_id = $validatedData['unittype_id'][$index];

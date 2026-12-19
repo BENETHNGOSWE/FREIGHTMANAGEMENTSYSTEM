@@ -67,6 +67,16 @@
         </x-inputs.select>
     </x-inputs.group>
 
+    <!-- Cargo type: full container or loose / shared, chosen per load -->
+    <x-inputs.group class="col-sm-4">
+        <x-inputs.select name="cargo_mode[{{ $index }}]" label="Cargo type">
+            @php $selected = old('cargo_mode.' . $index, ($editing ? $load->cargo_mode : 'lcl')) @endphp
+            @foreach (\App\Models\Loadpackage::CARGO_MODES as $value => $label)
+                <option value="{{ $value }}" {{ $selected == $value ? 'selected' : '' }}>{{ $label }}</option>
+            @endforeach
+        </x-inputs.select>
+    </x-inputs.group>
+
     <!-- Unit Type Select Field -->
     <x-inputs.group class="col-sm-4">
         <x-inputs.select name="unittype_id[{{ $index }}]" label="Unit Type" required>
