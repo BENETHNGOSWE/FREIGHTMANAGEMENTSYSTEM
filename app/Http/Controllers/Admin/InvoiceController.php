@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\ClientAdmin;
 use App\Models\Companyinvoicedetail;
 use App\Models\GodownAddress;
+use App\Models\Container;
 use App\Models\Payment;
 use App\Models\InvoicePayment;
 use Illuminate\Support\Facades\Auth;
@@ -51,10 +52,34 @@ class InvoiceController extends Controller
         if (auth()->user()->hasAnyRole($rolesAllowedToView)) {
             $this->data['customer'] = Customer::where('client_id', $this->fms_id)->get();
             $this->data['Load'] = Loadpackage::where('client_id', $this->fms_id)->get();
-            $this->data['invoices'] = Invoice::where('client_id', $this->fms_id)->get();
+            $invoices = Invoice::where('client_id', $this->fms_id);
         } else {
-            $this->data['invoices'] = auth()->user()->invoices;
+            $invoices = auth()->user()->invoices();
         }
+
+        // The containers of this company, used by the "Container" filter. An invoice
+        // never points at a container directly: it gets there through the loads it bills,
+        // which is exactly how the cargo itself is grouped.
+        $containers = Container::where('client_id', $this->fms_id)
+            ->orderBy('container_number')
+            ->get(['id', 'container_number', 'container_size', 'container_status']);
+
+        $selectedContainer = null;
+        $containerId = request()->integer('container');
+        if ($containerId) {
+            $selectedContainer = $containers->firstWhere('id', $containerId);
+
+            if ($selectedContainer) {
+                $invoices->whereHas('invoiceLoads.loadpackage', function ($query) use ($containerId) {
+                    $query->where('container_id', $containerId);
+                });
+            }
+        }
+
+        $this->data['invoices']            = $invoices->with(['customer', 'invoiceLoads.loadpackage'])->get();
+        $this->data['containers']          = $containers;
+        $this->data['selectedContainer']   = $selectedContainer;
+        $this->data['containerNumbers']    = $containers->pluck('container_number', 'id');
 
         $this->data['canPrintReleaseOrder'] = auth()->user()->can('print release order');
         $this->data['canPrintFinalInvoice'] = auth()->user()->can('print final invoice');

@@ -33,6 +33,37 @@
                             <h4 class="card-title">@lang('crud.invoices.index_title')</h4>
                             {{-- Add a "Select All" checkbox/toggle if needed --}}
                         </div>
+
+                        {{-- Container filter: shows only the invoices whose cargo sits in one container,
+                             so the prices can be filled invoice by invoice as usual. --}}
+                        <form method="GET" action="{{ route('admin.list.invoice') }}"
+                            class="mb-3 d-flex flex-wrap align-items-end" style="gap: 10px;">
+                            <div>
+                                <label for="container-filter" class="form-label mb-1 fw-bold">Container</label>
+                                <select name="container" id="container-filter" class="form-select"
+                                    style="min-width: 240px;">
+                                    <option value="">All containers</option>
+                                    @foreach ($containers ?? [] as $container)
+                                        <option value="{{ $container->id }}"
+                                            @if (optional($selectedContainer)->id == $container->id) selected @endif>
+                                            {{ $container->container_number }}@if ($container->container_size)
+                                                — {{ $container->container_size }}
+                                            @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-filter me-1"></i> Filter
+                            </button>
+                            @if (!empty($selectedContainer))
+                                <a href="{{ route('admin.list.invoice') }}" class="btn btn-outline-secondary">Clear</a>
+                                <span class="text-muted">
+                                    {{ $invoices->count() }} invoice(s) in container
+                                    <strong>{{ $selectedContainer->container_number }}</strong>
+                                </span>
+                            @endif
+                        </form>
                         <table id="loadtypeTable" class="table table-borderless table-hover">
                             <thead>
                                 <tr>
@@ -41,6 +72,7 @@
                                     <th>s/n</th>
                                     <th class="text-left">@lang('crud.invoices.inputs.invoice_no')</th>
                                     <th class="text-left">Customer</th>
+                                    <th class="text-left">Container</th>
                                     <th class="text-left">@lang('crud.invoices.inputs.total_amount')</th>
                                     <th class="text-left">@lang('crud.invoices.inputs.total_balance')</th>
                                     <th class="text-left">@lang('crud.invoices.inputs.status')</th>
@@ -62,6 +94,16 @@
                                         </td>
                                         {{-- Updated customer display based on your controller --}}
                                         <td>{{ strtoupper($invoice->customer->customer_firstname ?? '-') }}</td>
+                                        @php
+                                            // The container(s) of the cargo this invoice bills.
+                                            $invoiceContainers = $invoice->invoiceLoads
+                                                ->map(fn($invoiceLoad) => optional($invoiceLoad->loadpackage)->container_id)
+                                                ->filter()
+                                                ->unique()
+                                                ->map(fn($id) => $containerNumbers[$id] ?? '#' . $id)
+                                                ->implode(', ');
+                                        @endphp
+                                        <td>{{ $invoiceContainers !== '' ? $invoiceContainers : '—' }}</td>
                                         <td>{{ strtoupper($invoice->total_amount) ?? '-' }}</td>
                                         <td>{{ strtoupper($invoice->total_amount) ?? '-' }}</td>
                                         <td class="invoice-status">{!! invoice_status($invoice->status) !!}</td>
@@ -98,7 +140,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td class="text-center py-5" colspan="8">
+                                        <td class="text-center py-5" colspan="9">
                                             @lang('crud.common.no_items_found')
                                         </td>
                                     </tr>
