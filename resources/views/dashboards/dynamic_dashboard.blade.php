@@ -162,6 +162,106 @@
             </div>
         </div>
 
+        {{-- Sales manager: the team for the chosen month. --}}
+        @if(isset($teamTop))
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 class="card-title mb-1">Sales team performance</h4>
+                                <p class="mb-0">{{ $teamMonth->format('F Y') }}</p>
+                            </div>
+                            <form method="GET" action="{{ route('home') }}" class="d-flex" style="gap:8px;">
+                                <input type="month" name="month" class="form-control"
+                                       value="{{ request('month', $teamMonth->format('Y-m')) }}" style="width:180px;">
+                                <button type="submit" class="btn btn-primary">Show</button>
+                            </form>
+                        </div>
+                        <div class="card-body">
+                            @if($teamHasNone)
+                                <div class="alert alert-warning mb-0">
+                                    No user holds the <strong>salesperson</strong> role in this company yet.
+                                </div>
+                            @else
+                                <h5 class="mb-2">Top 5 salespersons</h5>
+                                <div class="table-responsive mb-4">
+                                    <table class="table table-borderless table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Salesperson</th>
+                                                <th class="text-center">New clients</th>
+                                                <th class="text-center">Orders closed</th>
+                                                <th class="text-center">CBM</th>
+                                                <th class="text-center">KG</th>
+                                                <th class="text-center">Portfolio</th>
+                                                <th class="text-right">Invoiced value</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse($teamTop as $row)
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ $row['name'] }}</strong>
+                                                        <br><small class="text-muted">{{ $row['email'] }}</small>
+                                                    </td>
+                                                    <td class="text-center">{{ $row['new_clients'] }}</td>
+                                                    <td class="text-center">{{ $row['orders'] }}</td>
+                                                    <td class="text-center">{{ number_format($row['cbm'], 2) }}</td>
+                                                    <td class="text-center">{{ number_format($row['kg'], 2) }}</td>
+                                                    <td class="text-center">{{ $row['portfolio'] }}</td>
+                                                    <td class="text-right">{{ number_format($row['amount'], 2) }}</td>
+                                                </tr>
+                                            @empty
+                                                <tr><td colspan="7" class="text-center py-3">No sales activity recorded this month.</td></tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <h5 class="mb-2">Salespersons who need support</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-borderless table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Salesperson</th>
+                                                <th class="text-center">New clients</th>
+                                                <th class="text-center">Orders closed</th>
+                                                <th class="text-center">CBM</th>
+                                                <th class="text-center">KG</th>
+                                                <th class="text-center">Portfolio</th>
+                                                <th class="text-right">Invoiced value</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse($teamLow as $row)
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ $row['name'] }}</strong>
+                                                        <br><small class="text-muted">{{ $row['email'] }}</small>
+                                                    </td>
+                                                    <td class="text-center">{{ $row['new_clients'] }}</td>
+                                                    <td class="text-center">{{ $row['orders'] }}</td>
+                                                    <td class="text-center">{{ number_format($row['cbm'], 2) }}</td>
+                                                    <td class="text-center">{{ number_format($row['kg'], 2) }}</td>
+                                                    <td class="text-center">{{ $row['portfolio'] }}</td>
+                                                    <td class="text-right">{{ number_format($row['amount'], 2) }}</td>
+                                                </tr>
+                                            @empty
+                                                <tr><td colspan="7" class="text-center py-3">
+                                                    Every salesperson is already in the top table.
+                                                </td></tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- Salesperson: his own portfolio. Two tables, exactly what the Client Ranking
              screen promises: the best buyers and the ones that need attention. --}}
         @if(isset($myTopClients))

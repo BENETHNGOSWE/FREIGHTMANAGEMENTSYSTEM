@@ -40,7 +40,7 @@ class HomeController extends Controller
         });
     }
 
-    public function index() {
+    public function index(Request $request) {
          $clientid = auth()->user()->client_id;
         //  $role = auth()->user()->getRoleNames();
         //  dd($role);
@@ -94,6 +94,13 @@ class HomeController extends Controller
                 ->get();
         }
         $this->data['customersPerMonth'] = Loadpackage::where('client_id', $clientid)->selectRaw('EXTRACT(YEAR FROM created_at) as year, EXTRACT(MONTH FROM created_at) as month, COUNT(DISTINCT customer_id) as customer_count')->groupByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->orderByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->get();
+        // Sales manager: how the salespeople performed in the chosen month. Orders are
+        // counted from invoices issued in that month for clients the salesperson owns;
+        // CBM / KG come from the loads on those invoices.
+        if (auth()->user()->hasRole('SalesManager')) {
+            $this->data = array_merge($this->data, $this->salesTeamPerformance($clientid, $request));
+        }
+
         return view('dashboards.dynamic_dashboard',$this->data);
     }
 
@@ -198,4 +205,124 @@ class HomeController extends Controller
     //     $dashboard = new CashierDashboardController();
     //     return $dashboard->index($this->fms_id);
     // }
+    /**
+     * Top and low salespeople for one month: new clients found, invoices closed,
+     * and the CBM / KG those invoices carried.
+     */
+    private function salesTeamPerformance($clientId, Request $request): array
+    {
+        $month = (string) $request->query('month', '');
+        $start = now()->startOfMonth();
+
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            try {
+                $start = \Carbon\Carbon::createFromFormat('Y-m-d', $month . '-01')->startOfMonth();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+            }
+        }
+
+        $end = $start->copy()->endOfMonth();
+
+        $salespeople = \App\Models\User::where('client_id', $clientId)
+            ->role('salesperson')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        $ids = $salespeople->pluck('id')->all();
+
+        if (empty($ids)) {
+            return [
+                'teamMonth'   => $start,
+                'teamTop'     => collect(),
+                'teamLow'     => collect(),
+                'teamHasNone' => true,
+            ];
+        }
+
+        // new clients he registered himself during the month
+        $newClients = \App\Models\Customer::where('client_id', $clientId)
+            ->whereIn('user_id', $ids)
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('user_id, COUNT(*) as total')
+            ->groupBy('user_id')
+            ->pluck('total', 'user_id');
+
+        // the portfolio he holds right now
+        $portfolio = \App\Models\Customer::where('client_id', $clientId)
+            ->whereIn('salesperson_id', $ids)
+            ->selectRaw('salesperson_id, COUNT(*) as total')
+            ->groupBy('salesperson_id')
+            ->pluck('total', 'salesperson_id');
+
+        // invoices issued during the month for his clients
+        $orders = \Illuminate\Support\Facades\DB::table('invoices')
+            ->join('customers', 'customers.id', '=', 'invoices.customer_id')
+            ->where('invoices.client_id', $clientId)
+            ->whereIn('customers.salesperson_id', $ids)
+            ->whereBetween('invoices.created_at', [$start, $end])
+            ->selectRaw('customers.salesperson_id as sp, COUNT(invoices.id) as total, SUM(invoices.total_amount) as amount')
+            ->groupBy('customers.salesperson_id')
+            ->get()
+            ->keyBy('sp');
+
+        // the loads those invoices carried: summed in PHP so a stray non-numeric
+        // weight cannot blow up the whole dashboard
+        $loads = \Illuminate\Support\Facades\DB::table('invoice_loads')
+            ->join('invoices', 'invoices.id', '=', 'invoice_loads.invoice_id')
+            ->join('customers', 'customers.id', '=', 'invoices.customer_id')
+            ->join('loadpackages', 'loadpackages.id', '=', 'invoice_loads.loadpackage_id')
+            ->where('invoices.client_id', $clientId)
+            ->whereIn('customers.salesperson_id', $ids)
+            ->whereBetween('invoices.created_at', [$start, $end])
+            ->select(
+                'customers.salesperson_id as sp',
+                'loadpackages.load_volume as cbm',
+                'loadpackages.load_weight_value as kg',
+                'loadpackages.verified_weight_value as verified_kg'
+            )
+            ->get();
+
+        $cbm = [];
+        $kg = [];
+        foreach ($loads as $load) {
+            $cbm[$load->sp] = ($cbm[$load->sp] ?? 0) + (float) $load->cbm;
+            $weight = $load->verified_kg !== null && $load->verified_kg !== ''
+                ? $load->verified_kg
+                : $load->kg;
+            $kg[$load->sp] = ($kg[$load->sp] ?? 0) + (float) $weight;
+        }
+
+        $rows = $salespeople->map(function ($person) use ($newClients, $portfolio, $orders, $cbm, $kg) {
+            return [
+                'id'            => $person->id,
+                'name'          => $person->name,
+                'email'         => $person->email,
+                'new_clients'   => (int) ($newClients[$person->id] ?? 0),
+                'portfolio'     => (int) ($portfolio[$person->id] ?? 0),
+                'orders'        => (int) (optional($orders->get($person->id))->total ?? 0),
+                'amount'        => (float) (optional($orders->get($person->id))->amount ?? 0),
+                'cbm'           => round($cbm[$person->id] ?? 0, 2),
+                'kg'            => round($kg[$person->id] ?? 0, 2),
+            ];
+        });
+
+        $top = $rows->sort(function ($a, $b) {
+            return [$b['orders'], $b['cbm'], $b['new_clients']] <=> [$a['orders'], $a['cbm'], $a['new_clients']];
+        })->take(5)->values();
+
+        $low = $rows->reject(fn ($row) => $top->contains('id', $row['id']))
+            ->sort(function ($a, $b) {
+                return [$a['orders'], $a['cbm'], $a['new_clients']] <=> [$b['orders'], $b['cbm'], $b['new_clients']];
+            })
+            ->take(5)
+            ->values();
+
+        return [
+            'teamMonth'   => $start,
+            'teamTop'     => $top,
+            'teamLow'     => $low,
+            'teamHasNone' => false,
+        ];
+    }
 }
