@@ -251,6 +251,12 @@ return [
                 'route' => 'admin.message.index',
                 'permission' => 'view messages',
             ],
+            [
+                // one SMS to every customer inside a container that has arrived
+                'title' => 'Message by Container',
+                'route' => 'admin.message.container',
+                'permission' => 'create messages',
+            ],
         ],
     ],
 

@@ -163,6 +163,11 @@ Route::prefix('/')
         Route::post('/messagecreatemultipe', [App\Http\Controllers\Admin\MessageController::class, 'sendMessageToExistingCustomer'])->name('admin.sendmessage.multiple');
         Route::get('/message-form-multiple', [App\Http\Controllers\Admin\MessageController::class, 'showsendMessageToExistingCustomerform'])->name('admin.message.multiple');
 
+        // one message to every customer whose cargo is in a container
+        Route::get('/message/container', [App\Http\Controllers\Admin\ContainerMessageController::class, 'index'])->name('admin.message.container');
+        Route::get('/message/container/{container}', [App\Http\Controllers\Admin\ContainerMessageController::class, 'show'])->name('admin.message.container.show');
+        Route::post('/message/container/{container}/send', [App\Http\Controllers\Admin\ContainerMessageController::class, 'send'])->name('admin.message.container.send');
+
 
 
         // ExpensesCategoryInvoice Manage Here
