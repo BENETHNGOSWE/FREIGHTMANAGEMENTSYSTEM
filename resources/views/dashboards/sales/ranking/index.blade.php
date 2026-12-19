@@ -142,7 +142,10 @@
                                 @empty
                                     <tr>
                                         <td colspan="7" class="text-center py-4">
-                                            Nothing here yet@if($level) — no {{ strtolower($rankings[$level]) }} clients assigned to you @endif.
+                                            Nothing here yet
+                                            @if($level)
+                                                — no {{ strtolower($rankings[$level]) }} clients assigned to you
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforelse
