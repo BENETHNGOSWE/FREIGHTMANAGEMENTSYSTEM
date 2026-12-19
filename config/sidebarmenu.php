@@ -254,6 +254,25 @@ return [
         ],
     ],
 
+    // Sales department: a salesperson owns a portfolio of clients and is measured on
+    // moving them up the ranking (dormant -> low -> medium -> high).
+    [
+        'title' => 'Client Ranking',
+        'icon' => 'fa fa-ranking-star',
+        'route' => 'sales.client.ranking',
+        'permission' => null,
+        'roles' => ['salesperson'],
+    ],
+
+    // The sales manager hands clients out of the full company list.
+    [
+        'title' => 'Assign Clients',
+        'icon' => 'fa fa-user-tag',
+        'route' => 'sales.clients.assign',
+        'permission' => null,
+        'roles' => ['SalesManager'],
+    ],
+
     // Cargo operations: the physical journey of every package
     [
         'title' => 'Cargo Operations',

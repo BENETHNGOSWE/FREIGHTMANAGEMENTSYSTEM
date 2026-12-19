@@ -108,6 +108,12 @@ class CustomerController extends Controller
                 $validated['user_id'] = $user->id;
                 $validated['customer_no'] = $id_number;
                 $validated['client_id'] = $user->client_id;
+
+                // A salesperson who registers a client owns that client from then on: it
+                // shows up in his Client Ranking portfolio without the manager assigning it.
+                if (auth()->user()->hasRole('salesperson')) {
+                    $validated['salesperson_id'] = auth()->id();
+                }
                 $customer = Customer::create($validated);
     
                 if ($customer) {
