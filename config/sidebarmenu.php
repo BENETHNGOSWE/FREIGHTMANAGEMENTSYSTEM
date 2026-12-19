@@ -185,6 +185,11 @@ return [
                 'permission' => 'view invoices',
             ],
             [
+                'title' => 'Send Invoices by Container',
+                'route' => 'admin.invoice.container',
+                'permission' => 'view invoices',
+            ],
+            [
                 'title' => 'Invoice Details',
                 'route' => 'admin.list.companyinvoicedetail',
                 'permission' => 'view companyinvoicedetails',

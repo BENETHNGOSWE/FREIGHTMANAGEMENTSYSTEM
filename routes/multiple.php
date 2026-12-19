@@ -77,6 +77,11 @@ Route::prefix('/')
         Route::get('finalInvoice/pdf/{invoice}', [App\Http\Controllers\Admin\InvoiceController::class, 'UpdatedInvoicePDF'])->name('admin.pdf.finalinvoice');
         Route::post('invoices/merge-pdf', [App\Http\Controllers\Admin\InvoiceController::class, 'InvoiceMerge'])->name('admin.invoices.mergepdf');
 
+        // send the invoices of one container to its customers (figures read from each invoice)
+        Route::get('invoices/containers', [App\Http\Controllers\Admin\ContainerInvoiceController::class, 'index'])->name('admin.invoice.container');
+        Route::get('invoices/containers/{container}', [App\Http\Controllers\Admin\ContainerInvoiceController::class, 'show'])->name('admin.invoice.container.show');
+        Route::post('invoices/containers/{container}/send', [App\Http\Controllers\Admin\ContainerInvoiceController::class, 'send'])->name('admin.invoice.container.send');
+
 
         // Release Order Manage Here
         Route::get('release/pdf/{id}', [App\Http\Controllers\Admin\InvoiceController::class, 'generatereleasePDF'])->name('admin.pdf.release');
