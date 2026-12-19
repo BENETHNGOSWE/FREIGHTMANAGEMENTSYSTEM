@@ -36,7 +36,9 @@ class ClientRankingController extends Controller
         $clientId = auth()->user()->client_id;
         $salespersonId = auth()->id();
 
-        $level = $request->query('level');
+        // Either ?level=high or the /high, /medium... menu link, which carries a route
+        // default. Anything unknown falls back to showing every level.
+        $level = $request->query('level', $request->route('level'));
         if ($level !== null && ! array_key_exists($level, Customer::RANKINGS)) {
             $level = null;
         }
@@ -86,8 +88,13 @@ class ClientRankingController extends Controller
         $this->data['level'] = $level;
         $this->data['search'] = $search;
         $this->data['portfolioSize'] = array_sum($counts);
-        $this->data['ordersThisMonth'] = (clone $base)
+        // Counted on its own query: joining invoices makes every column on the base
+        // query ambiguous (both tables have client_id), so the scope is repeated here
+        // with the table name in front.
+        $this->data['ordersThisMonth'] = Customer::query()
             ->join('invoices', 'invoices.customer_id', '=', 'customers.id')
+            ->where('customers.client_id', $clientId)
+            ->where('customers.salesperson_id', $salespersonId)
             ->whereBetween('invoices.created_at', [
                 Carbon::now()->startOfMonth(),
                 Carbon::now()->endOfMonth(),

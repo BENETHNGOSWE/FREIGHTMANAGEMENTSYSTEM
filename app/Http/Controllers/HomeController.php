@@ -53,6 +53,46 @@ class HomeController extends Controller
         $this->data['fullPaidInvoices'] = Invoice::where('client_id', $clientid)->where('status', 1)->count();
         $this->data['partialPaidInvoices'] = Invoice::where('client_id', $clientid)->where('status', 2)->count();
         $this->data['topCustomers'] = Customer::where('client_id', $clientid)->withCount('loadpackages')->orderByDesc('loadpackages_count')->take(5)->get();
+
+        // Salespersons also get their own portfolio on the dashboard: the five clients
+        // buying the most, and the five that need chasing. Scoped to salesperson_id,
+        // never the whole company.
+        if (auth()->user()->hasRole('salesperson')) {
+            $mine = Customer::where('client_id', $clientid)
+                ->where('salesperson_id', auth()->id());
+
+            // The chart above the tables is company-wide by default; a salesperson must
+            // not see another salesperson's clients in it either.
+            $this->data['topCustomers'] = (clone $mine)
+                ->withCount('loadpackages')
+                ->orderByDesc('loadpackages_count')
+                ->take(5)
+                ->get();
+
+            $this->data['myPortfolioSize'] = (clone $mine)->count();
+            $this->data['myRankingCounts'] = (clone $mine)
+                ->selectRaw('ranking, count(*) as total')
+                ->groupBy('ranking')
+                ->pluck('total', 'ranking')
+                ->all();
+
+            $this->data['myTopClients'] = (clone $mine)
+                ->withCount('invoices')
+                ->withMax('invoices', 'created_at')
+                ->orderByDesc('invoices_count')
+                ->orderBy('customer_firstname')
+                ->take(5)
+                ->get();
+
+            $this->data['myLowClients'] = (clone $mine)
+                ->whereIn('ranking', ['low', 'dormant'])
+                ->withCount('invoices')
+                ->withMax('invoices', 'created_at')
+                ->orderBy('invoices_count')
+                ->orderBy('customer_firstname')
+                ->take(5)
+                ->get();
+        }
         $this->data['customersPerMonth'] = Loadpackage::where('client_id', $clientid)->selectRaw('EXTRACT(YEAR FROM created_at) as year, EXTRACT(MONTH FROM created_at) as month, COUNT(DISTINCT customer_id) as customer_count')->groupByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->orderByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')->get();
         return view('dashboards.dynamic_dashboard',$this->data);
     }

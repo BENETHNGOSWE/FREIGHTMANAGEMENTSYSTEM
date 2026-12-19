@@ -11,6 +11,14 @@ Route::prefix('/')
         Route::get('sales/client-ranking', [App\Http\Controllers\Sales\ClientRankingController::class, 'index'])
             ->name('sales.client.ranking');
 
+        // One menu entry per level; each carries 'level' as a route default so the
+        // sidebar needs nothing more than a route name.
+        foreach (\App\Models\Customer::RANKINGS as $level => $label) {
+            Route::get('sales/client-ranking/' . $level, [App\Http\Controllers\Sales\ClientRankingController::class, 'index'])
+                ->name('sales.client.ranking.' . $level)
+                ->defaults('level', $level);
+        }
+
         Route::post('sales/client-ranking/{customer}/ranking', [App\Http\Controllers\Sales\ClientRankingController::class, 'updateRanking'])
             ->name('sales.client.ranking.update');
 

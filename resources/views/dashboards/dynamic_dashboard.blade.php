@@ -133,6 +133,99 @@
                 </div>
             </div>
         </div>
+
+        {{-- Salesperson: his own portfolio. Two tables, exactly what the Client Ranking
+             screen promises: the best buyers and the ones that need attention. --}}
+        @if(isset($myTopClients))
+            <div class="row">
+                <div class="col-xl-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-0">Top 5 Customers</h4>
+                            <span class="badge light badge-success">{{ $myPortfolioSize }} in my portfolio</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-borderless table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Client</th>
+                                            <th class="text-center">Orders</th>
+                                            <th class="text-center">Last order</th>
+                                            <th class="text-center">Ranking</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($myTopClients as $client)
+                                            <tr>
+                                                <td>{{ trim($client->customer_firstname . ' ' . $client->customer_lastname) }}</td>
+                                                <td class="text-center">{{ $client->invoices_count }}</td>
+                                                <td class="text-center">
+                                                    {{ $client->invoices_max_created_at
+                                                        ? \Carbon\Carbon::parse($client->invoices_max_created_at)->format('d M Y')
+                                                        : '—' }}
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge light badge-{{ \App\Models\Customer::RANKING_COLOURS[$client->ranking] ?? 'secondary' }}">
+                                                        {{ \App\Models\Customer::rankingLabel($client->ranking) }}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="4" class="text-center py-3">No clients assigned to you yet.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <a href="{{ route('sales.client.ranking') }}" class="btn btn-sm btn-light mt-2">Open Client Ranking</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4 class="card-title mb-0">Low Customers (need follow-up)</h4>
+                            <a href="{{ route('sales.client.ranking.dormant') }}" class="btn btn-sm btn-outline-secondary">Dormant list</a>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-borderless table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Client</th>
+                                            <th class="text-center">Orders</th>
+                                            <th class="text-center">Last order</th>
+                                            <th class="text-center">Ranking</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($myLowClients as $client)
+                                            <tr>
+                                                <td>{{ trim($client->customer_firstname . ' ' . $client->customer_lastname) }}</td>
+                                                <td class="text-center">{{ $client->invoices_count }}</td>
+                                                <td class="text-center">
+                                                    {{ $client->invoices_max_created_at
+                                                        ? \Carbon\Carbon::parse($client->invoices_max_created_at)->format('d M Y')
+                                                        : 'Never' }}
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge light badge-{{ \App\Models\Customer::RANKING_COLOURS[$client->ranking] ?? 'secondary' }}">
+                                                        {{ \App\Models\Customer::rankingLabel($client->ranking) }}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="4" class="text-center py-3">Nobody is sitting in Low or Dormant. Good.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
     @push('scripts')
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>

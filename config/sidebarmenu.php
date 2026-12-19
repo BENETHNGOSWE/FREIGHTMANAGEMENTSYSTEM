@@ -259,9 +259,35 @@ return [
     [
         'title' => 'Client Ranking',
         'icon' => 'fa fa-ranking-star',
-        'route' => 'sales.client.ranking',
         'permission' => null,
         'roles' => ['salesperson'],
+        'children' => [
+            [
+                'title' => 'All clients',
+                'route' => 'sales.client.ranking',
+                'permission' => null,
+            ],
+            [
+                'title' => 'High',
+                'route' => 'sales.client.ranking.high',
+                'permission' => null,
+            ],
+            [
+                'title' => 'Medium',
+                'route' => 'sales.client.ranking.medium',
+                'permission' => null,
+            ],
+            [
+                'title' => 'Low',
+                'route' => 'sales.client.ranking.low',
+                'permission' => null,
+            ],
+            [
+                'title' => 'Dormant',
+                'route' => 'sales.client.ranking.dormant',
+                'permission' => null,
+            ],
+        ],
     ],
 
     // The sales manager hands clients out of the full company list.
