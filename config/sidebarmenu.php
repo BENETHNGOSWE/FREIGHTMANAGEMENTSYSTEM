@@ -388,6 +388,11 @@ return [
                 'route' => 'sales.create.salesreport',
                 'permission' => 'create sales_reports',
             ],
+            [
+                'title' => 'KPI Report',
+                'route' => 'sales.kpi.index',
+                'permission' => 'view sales_reports',
+            ],
         ],
     ],
 

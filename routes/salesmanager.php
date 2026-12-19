@@ -13,4 +13,11 @@ Route::prefix('/')
         Route::post('sales/clients/assign', [App\Http\Controllers\Sales\ClientAssignmentController::class, 'store'])
             ->name('sales.clients.assign.store');
 
+        // KPI report: monthly performance per salesperson, screen + Excel.
+        Route::get('sales/kpi', [App\Http\Controllers\Sales\KpiReportController::class, 'index'])
+            ->name('sales.kpi.index');
+
+        Route::get('sales/kpi/export', [App\Http\Controllers\Sales\KpiReportController::class, 'export'])
+            ->name('sales.kpi.export');
+
     });

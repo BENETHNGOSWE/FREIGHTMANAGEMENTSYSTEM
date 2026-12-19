@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\CustomerRankingHistory;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,6 +102,21 @@ class ClientAssignmentController extends Controller
 
         DB::transaction(function () use ($ids, $update) {
             foreach (array_chunk($ids, 500) as $chunk) {
+                // read first when the level changes, so the KPIs know what each client
+                // moved from rather than only where it landed
+                if (isset($update['ranking'])) {
+                    $before = Customer::whereIn('id', $chunk)->get(['id', 'client_id', 'salesperson_id', 'ranking']);
+
+                    foreach ($before as $customer) {
+                        CustomerRankingHistory::record(
+                            $customer,
+                            $customer->ranking,
+                            $update['ranking'],
+                            auth()->id()
+                        );
+                    }
+                }
+
                 Customer::whereIn('id', $chunk)->update($update);
             }
         });

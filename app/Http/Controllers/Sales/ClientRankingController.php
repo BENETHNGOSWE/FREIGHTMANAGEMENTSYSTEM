@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\CustomerRankingHistory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -129,6 +130,9 @@ class ClientRankingController extends Controller
         $record->ranking = $validated['ranking'];
         $record->ranking_updated_at = now();
         $record->save();
+
+        // the monthly KPI is built from these rows, so a move is never silent
+        CustomerRankingHistory::record($record, $from, $record->ranking, auth()->id());
 
         return back()->with(
             'success',
