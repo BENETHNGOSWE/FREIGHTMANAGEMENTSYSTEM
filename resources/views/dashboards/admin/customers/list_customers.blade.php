@@ -75,12 +75,16 @@
                                         </td>
                                         <td>{{ strtoupper($customer->phone) ?? '-' }}</td>
                                         <td>
-                                            <a
-                                                href="{{ route('admin.create.loadpackage', ['customer_id' => $customer->id]) }}">
-                                                <button type="button" class="btn btn-outline-primary mx-2">
+                                            <div class="d-flex align-items-center" style="gap:6px;">
+                                                <a href="{{ route('admin.profile.customer', $customer) }}"
+                                                   class="btn btn-outline-dark" title="Customer profile">
+                                                    <i class="fas fa-user-circle"></i>
+                                                </a>
+                                                <a href="{{ route('admin.create.loadpackage', ['customer_id' => $customer->id]) }}"
+                                                   class="btn btn-outline-primary" title="Add load">
                                                     <i class="fas fa-edit"></i>
-                                                </button>
-                                            </a>
+                                                </a>
+                                            </div>
                                         </td>
                                         <td class="text-center" style="width: 134px;">
                                             <div role="group" aria-label="Row Actions" class="btn-group">

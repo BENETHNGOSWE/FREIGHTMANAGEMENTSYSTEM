@@ -60,6 +60,8 @@ Route::prefix('/')
         Route::get('customer/edit/{customer}', [App\Http\Controllers\Admin\CustomerController::class, 'edit'])->name('admin.edit.customer');
         Route::put('customer/update/{customer}', [App\Http\Controllers\Admin\CustomerController::class, 'update'])->name('admin.update.customer');
         Route::get('customer/show/{customer}', [App\Http\Controllers\Admin\CustomerController::class, 'show'])->name('admin.show.customer');
+        // the customer profile: loads, containers, invoices, payments and balances
+        Route::get('customer/profile/{customer}', [App\Http\Controllers\Admin\CustomerProfileController::class, 'show'])->name('admin.profile.customer');
         Route::delete('customer/delete/{customer}', [App\Http\Controllers\Admin\CustomerController::class, 'delete'])->name('admin.delete.customer');
         Route::post('/customers/import', [App\Http\Controllers\Admin\CustomerController::class, 'importExcel'])->name('customers.import');
         Route::get('/customers/template', [App\Http\Controllers\Admin\CustomerController::class, 'downloadTemplate'])->name('customers.template');
