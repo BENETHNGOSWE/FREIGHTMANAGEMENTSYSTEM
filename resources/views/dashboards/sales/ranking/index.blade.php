@@ -37,30 +37,8 @@
             </div>
         @endif
 
-        {{-- The four buckets --}}
-        <div class="row">
-            @foreach($rankings as $key => $label)
-                <div class="col-xl-3 col-sm-6">
-                    <a href="{{ route('sales.client.ranking', ['level' => $key, 'q' => $search ?: null]) }}">
-                        <div class="card">
-                            <div class="card-body">
-                                <div class="media align-items-center">
-                                    <div class="media-body mr-3">
-                                        <h2 class="fs-34 text-black font-w600">{{ $counts[$key] }}</h2>
-                                        <span>{{ $label }} clients</span>
-                                    </div>
-                                    <i class="fa fa-users text-{{ $colours[$key] }}" style="font-size:40px;"></i>
-                                </div>
-                            </div>
-                            <div class="progress rounded-0" style="height:4px;">
-                                <div class="progress-bar rounded-0 bg-{{ $colours[$key] }}"
-                                     style="width:100%; height:4px;" role="progressbar"></div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            @endforeach
-        </div>
+        {{-- The four ranking counters live on the dashboard now; this page keeps the
+             level filter (menu + the All clients link) and the table itself. --}}
 
         <div class="row">
             <div class="card">

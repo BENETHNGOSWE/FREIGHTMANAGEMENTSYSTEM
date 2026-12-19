@@ -20,7 +20,9 @@
 
 
 
-        {{-- Dashboard card --}}
+        {{-- Dashboard card: for a salesperson these are his four client-ranking buckets
+             instead of the company-wide counters. --}}
+        @if(!auth()->user()->hasRole('salesperson'))
         <div class="row">
             <div class="col-xl-3 col-sm-6">
                 <div class="card">
@@ -107,6 +109,32 @@
                 </div>
             </div>
         </div>
+        @else
+            <div class="row">
+                @foreach(\App\Models\Customer::RANKINGS as $levelKey => $levelLabel)
+                    <div class="col-xl-3 col-sm-6">
+                        <a href="{{ route('sales.client.ranking.' . $levelKey) }}">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="media align-items-center">
+                                        <div class="media-body mr-3">
+                                            <h2 class="fs-34 text-black font-w600">{{ $myRankingCounts[$levelKey] ?? 0 }}</h2>
+                                            <span>{{ $levelLabel }} clients</span>
+                                        </div>
+                                        <i class="fa fa-users text-{{ \App\Models\Customer::RANKING_COLOURS[$levelKey] }}"
+                                           style="font-size:40px;"></i>
+                                    </div>
+                                </div>
+                                <div class="progress rounded-0" style="height:4px;">
+                                    <div class="progress-bar rounded-0 bg-{{ \App\Models\Customer::RANKING_COLOURS[$levelKey] }} progress-animated"
+                                         style="width:100%; height:4px;" role="progressbar"></div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
         <div class="row">
             <div class="col-12">
                 <div class="row">
